@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+my_robot*/
+out.mp4
+MUJOCO_LOG.TXT

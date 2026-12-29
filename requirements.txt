@@ -1,0 +1,8 @@
+mujoco==4.2.0
+gymnasium
+stable-baselines3==2.9.2
+torch
+numpy
+imageio
+imageio-ffmpeg
+fast-simplification  # only for export_web.py
