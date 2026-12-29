@@ -21,6 +21,23 @@ Finished runs out of 100, on random courses the robot had never seen, with rando
 
 Its limit: at 20 cm hurdles, taller than any it practised on, it finished only 3 of 20 courses.
 
+## Part 2: jumping
+
+The same robot, with a second brain that jumps onto boxes and over walls the walking brain can't get past. Part 1 is unchanged.
+
+[![The robot jumping onto boxes and over walls](media/jumping.gif)](media/jumping.mp4)
+
+| Obstacle, up to | Walking brain | Jumping brain |
+|---|---|---|
+| Box 40 cm | 0% | 95% |
+| Wall 40 cm | 0% | 85% |
+
+**[Watch the jumping video](media/jumping.mp4)** · **[Results, conclusions and guide](JUMPING.md)**
+
+```bash
+python watch_jump.py --course boxes --height 0.4
+```
+
 ## Quick start
 
 ```bash
@@ -56,7 +73,8 @@ python -m http.server -d docs 8000              # then open http://localhost:800
 | `evaluate.py` | Tests a brain on unseen courses |
 | `watch.py` | Live viewer and video recorder |
 | `export_web.py` | Exports a brain to the browser simulator |
-| `trained/` | Ready-made brains: untrained, one minute, fully trained |
+| `jump.py`, `train_jump.py`, `evaluate_jump.py`, `watch_jump.py` | Part 2: the jumping course, training, test and viewer |
+| `trained/` | Ready-made brains: untrained, one minute, fully trained, and jumping |
 
 ## Limits
 

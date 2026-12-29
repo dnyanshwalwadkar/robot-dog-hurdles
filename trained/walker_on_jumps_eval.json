@@ -1,0 +1,74 @@
+{
+ "boxes@0.1": {
+  "height": 0.1,
+  "finished": 100,
+  "fell": 0,
+  "of": 100,
+  "obstacles_cleared": 300,
+  "airborne": 0.0,
+  "air_seconds": 0.03
+ },
+ "boxes@0.2": {
+  "height": 0.2,
+  "finished": 85,
+  "fell": 15,
+  "of": 100,
+  "obstacles_cleared": 272,
+  "airborne": 0.01,
+  "air_seconds": 0.04
+ },
+ "boxes@0.3": {
+  "height": 0.3,
+  "finished": 0,
+  "fell": 100,
+  "of": 100,
+  "obstacles_cleared": 0,
+  "airborne": 0,
+  "air_seconds": 0
+ },
+ "boxes@0.4": {
+  "height": 0.4,
+  "finished": 0,
+  "fell": 100,
+  "of": 100,
+  "obstacles_cleared": 0,
+  "airborne": 0,
+  "air_seconds": 0
+ },
+ "walls@0.1": {
+  "height": 0.1,
+  "finished": 100,
+  "fell": 0,
+  "of": 100,
+  "obstacles_cleared": 300,
+  "airborne": 0.0,
+  "air_seconds": 0.03
+ },
+ "walls@0.2": {
+  "height": 0.2,
+  "finished": 6,
+  "fell": 94,
+  "of": 100,
+  "obstacles_cleared": 65,
+  "airborne": 0.02,
+  "air_seconds": 0.03
+ },
+ "walls@0.3": {
+  "height": 0.3,
+  "finished": 0,
+  "fell": 100,
+  "of": 100,
+  "obstacles_cleared": 0,
+  "airborne": 0,
+  "air_seconds": 0
+ },
+ "walls@0.4": {
+  "height": 0.4,
+  "finished": 0,
+  "fell": 100,
+  "of": 100,
+  "obstacles_cleared": 0,
+  "airborne": 0,
+  "air_seconds": 0
+ }
+}

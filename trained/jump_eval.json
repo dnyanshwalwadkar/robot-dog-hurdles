@@ -1,0 +1,110 @@
+{
+ "boxes@0.1": {
+  "height": 0.1,
+  "finished": 388,
+  "fell": 12,
+  "of": 400,
+  "obstacles_cleared": 1187,
+  "airborne": 1.0,
+  "air_seconds": 0.26
+ },
+ "boxes@0.2": {
+  "height": 0.2,
+  "finished": 386,
+  "fell": 14,
+  "of": 400,
+  "obstacles_cleared": 1184,
+  "airborne": 1.0,
+  "air_seconds": 0.36
+ },
+ "boxes@0.3": {
+  "height": 0.3,
+  "finished": 390,
+  "fell": 10,
+  "of": 400,
+  "obstacles_cleared": 1183,
+  "airborne": 1.0,
+  "air_seconds": 0.43
+ },
+ "boxes@0.4": {
+  "height": 0.4,
+  "finished": 381,
+  "fell": 19,
+  "of": 400,
+  "obstacles_cleared": 1165,
+  "airborne": 1.0,
+  "air_seconds": 0.45
+ },
+ "boxes@0.5": {
+  "height": 0.5,
+  "finished": 299,
+  "fell": 101,
+  "of": 400,
+  "obstacles_cleared": 1019,
+  "airborne": 1.0,
+  "air_seconds": 0.45
+ },
+ "boxes@0.6": {
+  "height": 0.6,
+  "finished": 15,
+  "fell": 385,
+  "of": 400,
+  "obstacles_cleared": 214,
+  "airborne": 1.0,
+  "air_seconds": 0.46
+ },
+ "walls@0.1": {
+  "height": 0.1,
+  "finished": 390,
+  "fell": 10,
+  "of": 400,
+  "obstacles_cleared": 1190,
+  "airborne": 1.0,
+  "air_seconds": 0.18
+ },
+ "walls@0.2": {
+  "height": 0.2,
+  "finished": 364,
+  "fell": 36,
+  "of": 400,
+  "obstacles_cleared": 1146,
+  "airborne": 1.0,
+  "air_seconds": 0.21
+ },
+ "walls@0.3": {
+  "height": 0.3,
+  "finished": 376,
+  "fell": 24,
+  "of": 400,
+  "obstacles_cleared": 1166,
+  "airborne": 1.0,
+  "air_seconds": 0.23
+ },
+ "walls@0.4": {
+  "height": 0.4,
+  "finished": 338,
+  "fell": 62,
+  "of": 400,
+  "obstacles_cleared": 1114,
+  "airborne": 1.0,
+  "air_seconds": 0.26
+ },
+ "walls@0.5": {
+  "height": 0.5,
+  "finished": 6,
+  "fell": 393,
+  "of": 400,
+  "obstacles_cleared": 174,
+  "airborne": 1.0,
+  "air_seconds": 0.29
+ },
+ "walls@0.6": {
+  "height": 0.6,
+  "finished": 0,
+  "fell": 400,
+  "of": 400,
+  "obstacles_cleared": 0,
+  "airborne": 0,
+  "air_seconds": 0
+ }
+}
