@@ -2,6 +2,10 @@
 
 A simulated [Unitree Go2](https://www.unitree.com/go2) robot dog that learned to walk over hurdles, uneven blocks and stairs, using reinforcement learning. Trained in about 50 minutes on a 2-core CPU, with no GPU.
 
+### ▶ [Drive it live in your browser](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html)
+
+Nothing to install. Real physics, every trained brain, on a computer or a phone.
+
 [![The trained robot crossing hurdles, blocks and stairs](media/preview.gif)](media/training.mp4)
 
 **[Watch the before-and-after video](media/training.mp4)** · **[Read the guide](GUIDE.md)**
@@ -53,7 +57,9 @@ Click any clip for the full-size video.
 
 ## Drive it yourself
 
-![The robot dog lab, jumping on the Moon](media/lab.png)
+[![The robot dog lab, jumping on the Moon](media/lab.png)](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html)
+
+**[Open the lab](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html)**
 
 The lab runs every trained brain with real physics, live in your browser:
 
@@ -62,6 +68,8 @@ The lab runs every trained brain with real physics, live in your browser:
 - **Change the world:** Moon or Mars gravity, extra weight, weak motors, noisy sensors, slippery floors
 - **Run real tests:** compare brains, or test every difficulty and see where each one fails
 - **See how it learned**, with the training graph for every skill
+
+To run it on your own computer instead:
 
 ```bash
 python -m http.server -d docs 8000      # then open http://localhost:8000/play.html
@@ -90,6 +98,8 @@ python train.py --steps 12e6 --out my_robot     # train your own from zero
 ## Browser simulator
 
 `docs/` holds a page that runs the real physics and the trained brain live in the browser. You can pick the obstacle, change its height, shove the robot, and compare brains.
+
+**[Open the Part 1 simulator](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/)**, or run it yourself:
 
 ```bash
 python -m http.server -d docs 8000              # then open http://localhost:8000

@@ -6,7 +6,7 @@ Parts 1 and 2 taught the robot dog to walk over obstacles and to jump. Part 3 te
 
 **[Watch the video](media/skills.mp4)** · [Part 1](README.md) · [Part 2](JUMPING.md)
 
-**Drive it yourself:** run `python -m http.server -d docs 8000` and open <http://localhost:8000/play.html>. Every skill below is in there, with adjustable difficulty and a test bench.
+**[Drive it live in your browser](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html).** Every skill below is in there, with a test bench and adjustable difficulty on most. To run it on your own computer, use `python -m http.server -d docs 8000` and open <http://localhost:8000/play.html>.
 
 ## Results
 
