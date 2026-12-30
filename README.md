@@ -6,6 +6,10 @@ A simulated [Unitree Go2](https://www.unitree.com/go2) robot dog that learned to
 
 Nothing to install. Real physics, every trained brain, on a computer or a phone.
 
+### ▶ [See inside its brain](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/learn.html)
+
+All 97 inputs lit up on the robot, the network, the rewards, and PPO explained. Or read the [illustrated guide](HOW_IT_WORKS.md).
+
 [![The trained robot crossing hurdles, blocks and stairs](media/preview.gif)](media/training.mp4)
 
 **[Watch the before-and-after video](media/training.mp4)** · **[Read the guide](GUIDE.md)**
@@ -81,6 +85,12 @@ python -m http.server -d docs 8000      # then open http://localhost:8000/play.h
 
 These are drawn from the real training logs in [`trained/logs/`](trained/logs), including rounds that failed. (Two early failures were overwritten; [SKILLS.md](SKILLS.md) says which.) Difficulty rises as the robot succeeds. A robot that masters 100% goes back to a random easier level, so the average settles around 80 to 90%.
 
+## Inside its brain
+
+[![The interactive explainer](media/how/page.png)](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/learn.html)
+
+**[Open the interactive explainer](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/learn.html)** · **[Illustrated guide: inputs, reinforcement learning and PPO](HOW_IT_WORKS.md)**
+
 ## Quick start
 
 ```bash
@@ -120,7 +130,7 @@ python -m http.server -d docs 8000              # then open http://localhost:800
 | `export_web.py` | Exports a brain to the browser simulator |
 | `jump.py`, `train_jump.py`, `evaluate_jump.py`, `watch_jump.py` | Part 2: the jumping course, training, test and viewer |
 | `skills.py` and the files listed in [SKILLS.md](SKILLS.md) | Part 3: the thirteen new skills |
-| `docs/play.html` | The browser lab |
+| `docs/play.html`, `docs/learn.html` | The browser lab, and the look inside the brain |
 | `trained/` | Ready-made brains: untrained, one minute, fully trained, jumping, and the Part 3 skills |
 
 ## Limits
