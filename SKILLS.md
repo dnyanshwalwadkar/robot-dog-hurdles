@@ -29,7 +29,9 @@ All tests use new random situations, usually 100 to 300 runs. "Before" is an old
 | | Dance | Sway and bob to a beat | - | within 1.5° and 3 cm of the moves, no falls |
 | 8 | Carrying | 7 kg over low hurdles | 98% | 97%, see the note below |
 | 9 | Crawling | Under 24 cm bars, without touching them | 0% | **100%** |
-| 10 | Finding its way | Reach a target through 16 obstacles | - | **97%** |
+| 10 | Solving a maze | Mazes of 5 × 4 rooms it had never seen | 7% | **100%** |
+| | | Mazes of 6 × 5 rooms | not tested | 98% |
+| | | Through 16 obstacles inside a fence | not tested | 90% |
 | 11 | Camera | 13 cm stairs, using only a depth camera | 0% with the camera covered | **95%** |
 | | | 16 cm hurdles | 0% with the camera covered | 53% |
 | 12 | Ready for reality | Falls in 10 s with noisy senses, late commands and weak motors | 37% fall | **2% fall** |
@@ -111,11 +113,17 @@ Under 24 cm bars without touching them: 100%.
 
 ![Training graph](media/training/crawl.png)
 
-### 10. Finding its way
+### 10. Solving a maze
 
-[![10. Finding its way](media/clips/findway.gif)](media/clips/findway.mp4)
+[![10. Solving a maze](media/clips/findway.gif)](media/clips/findway.mp4)
 
-Reaches the target through 16 obstacles: 97%. This is the navigator brain, which gives orders to the steering brain.
+Solved 200 of 200 new mazes of 5 × 4 rooms, in about 14 seconds each. This is the navigator brain, which gives orders to the steering brain. In the clip it walks into a dead end, turns round and finds the right way.
+
+**The first version cheated.** Its obstacles had open grass on both sides, and it only earned points for getting closer to the target. So it learned to walk around them: in 78% of its successful runs, it spent more than a quarter of the trip outside every obstacle. Three things changed:
+
+- **A real maze.** Closed all the way round, with one way in and exactly one route to the target.
+- **Fair points.** It now earns points for the walking distance left through the maze, not the straight line. That distance is used only during training, and the robot never sees it.
+- **A memory.** It remembers how often it has been in each direction. Without that, it can't tell a dead end it has already tried from a new corridor. It isn't given a map.
 
 ![Training graph](media/training/findway.png)
 
@@ -158,6 +166,7 @@ Lands facing forward in full Earth gravity: 100%. Shown at half speed. The first
 - **Narrow gaps are harder than wide ones.** It practised mostly wide gaps, so 20 cm ones tripped it more often: 82%. After the push practice it is 98%.
 - **Getting up failed at first.** The robot learned to lie still. Starting it slightly tilted, and working up to upside down, fixed it.
 - **The backflip took three versions.** The first two landed every time, but twisted to face backwards. Ending every try that tipped sideways gave a clean flip.
+- **The navigator found a shortcut.** It walked around the obstacles instead of through them. See [skill 10](#10-solving-a-maze).
 - **Bugs we caught by checking:** a "gap" that was accidentally filled in, two courses too long for their time limit, and a load that the physics flung hundreds of metres. All were fixed, and the affected skills were retested.
 
 ## How each one was taught
@@ -173,7 +182,7 @@ Lands facing forward in full Earth gravity: 100%. Shown at half speed. The first
 | Tricks | One brain with a switch for each trick |
 | Carrying | A loose box in a tray, with a weight the robot isn't told |
 | Crawling | Extra senses for the next bar's distance and height. Touching a bar ends the run |
-| Finding its way | A second, small brain looks in 24 directions and gives orders to the steering brain. It learned on a simple dot in minutes, then worked on the full robot without more training |
+| Solving a maze | A second, small brain looks in 24 directions, remembers where it has been, and gives orders to the steering brain. It learned on a simple dot in about half an hour, then worked on the full robot without more training |
 | Camera | The walking brain acts as teacher. The student sees only the depth picture and its own joints, and has a memory |
 | Ready for reality | Every practice robot gets different noise, delays, weight, grip and motor strength |
 | Backflip | Practice starts at about half of Earth's gravity, and rises to full |

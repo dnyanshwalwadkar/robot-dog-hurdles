@@ -154,7 +154,7 @@ They are all in [`train.py`](train.py).
 | Steering | The speed and turn you ask for | Points for matching the order |
 | Crawling | Distance to the next bar, its height, and where it ends | Touching a bar ends the run |
 | Backflip | A timer, and how far it has turned | Practice began in weak gravity |
-| Finding its way | A second small network sees 24 laser distances | It gives orders to the steering brain |
+| Solving a maze | A second small network sees 24 laser distances and remembers where it has been | It gives orders to the steering brain |
 | Camera | A 16 × 12 depth picture and a memory, *instead of* the 48 ground heights | It copied the walker, rather than learning from points |
 | Ready for reality | Same as steering | Noisy, late and different for every robot |
 

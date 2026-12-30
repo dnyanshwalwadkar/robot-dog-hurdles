@@ -18,7 +18,7 @@ D = {
  "tricks": ("7. Tricks", None, "", ["first round", "extra round"]),
  "carry": ("8. Carrying a load", [("flat", "Flat"), ("blocks", "Blocks"), ("hurdles", "Low hurdles")], "5 kg, obstacles at 60% of Part 1", ["time limit too short", "time limit fixed"]),
  "crawl": ("9. Crawling", [("bars", "Bars")], "24 cm bars", []),
- "findway": ("10. Finding its way", None, "", []),
+ "findway": ("10. Solving a maze", None, "", []),
  "camera": ("11. Walking by camera", [("all", "All obstacles")], "full Part 1 heights", []),
  "real": ("12. Ready for reality", None, "", []),
  "backflip": ("13. Backflip", [("flip", "Backflip")], "full Earth gravity", ["twisted", "twisted", "restarted", "final"]),

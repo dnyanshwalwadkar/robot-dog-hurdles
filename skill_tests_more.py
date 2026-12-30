@@ -54,13 +54,10 @@ def crawl():
 def findway():
     import find_way as F
     nav, legs, out = PPO.load(f"{E().DIR}/navigator.zip", device="cpu"), E().skill("steer"), {}
-    for p in (6, 11, 16):
-        n = 200; e = F.FindWay(n, level=1., seed=777); e.pillars = p; o = e.reset(); first, k = {}, 0
-        while len(first) < n:
-            if k % 10 == 0: e.navigate(nav); o = e._obs()
-            o, _, d, _ = e.step(legs(o)); k += 1
-            for i, s in zip(np.flatnonzero(d), e.stats[-d.sum():] if d.any() else []): first.setdefault(i, s)
-        s = list(first.values()); out[f"{p} obstacles"] = dict(reached=round(100 * np.mean([x[2] for x in s])), crashed_or_fell=round(100 * np.mean([x[3] for x in s])), seconds=round(float(np.mean([x[5] for x in s if x[2]] or [0])) * .02, 1))
+    for kind, sizes in (("maze", (3, 4, 5, 6)), ("field", (16,))):
+        for n in sizes:
+            won, fell, t = F.solve(nav, legs, kind, n, 200 if kind == "maze" else 300)
+            out[f"maze, {n} x {n-1} rooms" if kind == "maze" else f"field, {n} obstacles"] = dict(reached=round(won), crashed_or_fell=round(fell), seconds=round(float(t), 1))
     return out
 
 

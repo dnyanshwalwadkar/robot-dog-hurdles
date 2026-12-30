@@ -19,7 +19,7 @@ Every trained brain is in this repository as an ordinary file. Cloning the proje
 | [`trained/skills/crawl.zip`](trained/skills/crawl.zip) | Crawler | Skill 9 | 105 → 256 → 128 → 12 | 1.6 MB |
 | [`trained/skills/real.zip`](trained/skills/real.zip) | Ready for reality | Skill 12 | 105 → 256 → 128 → 12 | 1.6 MB |
 | [`trained/skills/backflip.zip`](trained/skills/backflip.zip) | Backflip | Skill 13 | 105 → 256 → 128 → 12 | 1.6 MB |
-| [`trained/skills/navigator.zip`](trained/skills/navigator.zip) | Navigator | Skill 10, together with Steering | 33 → 128 → 128 → 3 | 0.6 MB |
+| [`trained/skills/navigator.zip`](trained/skills/navigator.zip) | Navigator | Skill 10, together with Steering | 105 → 128 → 128 → 3 | 0.6 MB |
 | [`trained/skills/camera.pt`](trained/skills/camera.pt) | Camera walker | Skill 11 | 192 pixels + 49 senses, GRU memory of 192 → 12 | 1.0 MB |
 
 The walker, the jumper and nine of the Part 3 brains had extra practice against pushes in [Part 4](PUSHES.md). Their originals are in [`trained/before_push/`](trained/before_push).

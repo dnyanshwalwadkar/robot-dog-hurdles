@@ -310,20 +310,30 @@
   }
  },
  "findway": {
-  "6 obstacles": {
+  "maze, 3 x 2 rooms": {
    "reached": 100,
    "crashed_or_fell": 0,
-   "seconds": 8.3
+   "seconds": 5.4
   },
-  "11 obstacles": {
+  "maze, 4 x 3 rooms": {
+   "reached": 100,
+   "crashed_or_fell": 0,
+   "seconds": 9.0
+  },
+  "maze, 5 x 4 rooms": {
+   "reached": 100,
+   "crashed_or_fell": 0,
+   "seconds": 14.3
+  },
+  "maze, 6 x 5 rooms": {
    "reached": 98,
    "crashed_or_fell": 2,
-   "seconds": 9.8
+   "seconds": 18.9
   },
-  "16 obstacles": {
-   "reached": 97,
-   "crashed_or_fell": 3,
-   "seconds": 11.4
+  "field, 16 obstacles": {
+   "reached": 90,
+   "crashed_or_fell": 10,
+   "seconds": 11.3
   }
  },
  "crawl": {

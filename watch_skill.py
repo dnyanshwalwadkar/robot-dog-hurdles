@@ -12,7 +12,7 @@ SHOTS = {"steer": (dict(level=1.), 14, 2.6, 130, -28), "gaps": (dict(level=1.), 
          "ice": (dict(level=1., kinds=["ice"]), 8, 2.4, 120, -16), "run": (dict(level=1.), 5, 2.8, 110, -10), "getup": (dict(level=1.), 4, 1.9, 130, -18),
          "onebrain": (dict(level=.75, kinds=["medley"]), 20, 3.0, 110, -14), "stand": (dict(level=1., kinds=["stand"]), 5, 2.2, 120, -10), "spin": (dict(level=1., kinds=["spin"]), 5, 2.0, 120, -25),
          "dance": (dict(level=1., kinds=["dance"]), 5, 1.9, 125, -14), "carry": (dict(level=1., kinds=["hurdles"]), 12, 2.2, 115, -16), "crawl": (dict(level=1.), 13, 2.2, 105, -6),
-         "findway": (dict(level=1.), 25, 10.2, 90, -58), "camera": (dict(level=1.), 14, 2.5, 115, -16), "real": (dict(level=1.), 10, 2.6, 130, -28), "backflip": (dict(level=1.), 2.6, 2.4, 95, -6)}
+         "findway": (dict(level=1.), 40, 9.6, 90, -66), "camera": (dict(level=1.), 14, 2.5, 115, -16), "real": (dict(level=1.), 10, 2.6, 130, -28), "backflip": (dict(level=1.), 2.6, 2.4, 95, -6)}
 DRIVE = [(0, 0, 0), (.8, 0, 0), (.6, 0, .9), (.6, 0, -.9), (0, 0, 1.2), (0, .35, 0), (-.5, 0, 0)]          # what the steering demo asks for, 2 s each
 
 
@@ -39,6 +39,7 @@ class Show:
         else: place(self.vis, first, self.e.boxes_i)
         self.vis.mat_specular[:] *= .3; self.vis.mat_reflectance[:] = 0; self.vis.vis.map.shadowclip = 2.   # cleaner shadows
         if name == "findway":
+            b = self.e.B[0]; b = b[b[:, 0] > -50]; self.middle = (b[:, :2] - b[:, 2:]).min(0) / 2 + (b[:, :2] + b[:, 2:]).max(0) / 2 - [.4, 0]; self.trail = []
             g = self.e.goal[0]; k = first + 23; self.vis.geom_type[k] = mujoco.mjtGeom.mjGEOM_CYLINDER; self.vis.geom_pos[k] = [*g, .01]; self.vis.geom_size[k] = [.45, .01, 0]; self.vis.geom_rgba[k] = [.2, .7, .35, 1]; self.vis.geom_contype[k] = 0
         self.sync(); self.x = float(self.d.qpos[0]); self.y = 0.
     def sync(self): n = self.vis.nq; self.d.qpos[:] = self.e.state[0, 1:1 + n]; self.d.qvel[:] = self.e.state[0, 1 + n:1 + n + self.vis.nv]; mujoco.mj_forward(self.vis, self.d)
@@ -58,14 +59,21 @@ class Show:
         self.k += 1; self.sync(); return self.over
     def camera(self, c):
         self.x += (self.d.qpos[0] - self.x) * (.4 if self.name == "run" else .08); self.y += (self.d.qpos[1] - self.y) * .08; z = max(.25, float(self.d.qpos[2]) * .6 + .1) if self.name in ("gaps", "slopes") else .28
-        c.lookat[:] = [3.7, 0, 0] if self.name == "findway" else [self.x + .1, self.y, z]; c.distance, c.azimuth, c.elevation = self.dist, self.az, self.el
+        c.lookat[:] = [*self.middle, 0] if self.name == "findway" else [self.x + .1, self.y, z]; c.distance, c.azimuth, c.elevation = self.dist, self.az, self.el
+    def mark(self, scene):
+        """Orange dots along the path through the maze."""
+        if self.name != "findway": return
+        p = self.d.qpos[:2].copy()
+        if not self.trail or np.hypot(*(p - self.trail[-1])) > .2: self.trail.append(p)
+        for q in self.trail[-(scene.maxgeom - scene.ngeom):]:
+            mujoco.mjv_initGeom(scene.geoms[scene.ngeom], mujoco.mjtGeom.mjGEOM_CYLINDER, np.array([.045, .045, .004]), np.array([*q, .008]), np.eye(3).ravel(), np.array([.96, .45, .19, 1], np.float32)); scene.ngeom += 1
     def frames(self, seconds=None, size=(1280, 720), after=.6):
         r = mujoco.Renderer(self.vis, size[1], size[0]); c = mujoco.MjvCamera(); left = None
         while self.k * .02 < (seconds or self.seconds) and left != 0:
             over = self.step()
             if over and left is None: left = int(after / .02)
             if left: left -= 1
-            if self.k % 2 == 0: self.camera(c); r.update_scene(self.d, c); yield r.render()
+            if self.k % 2 == 0: self.camera(c); r.update_scene(self.d, c); self.mark(r.scene); yield r.render()
         r.close()
 
 

@@ -39,10 +39,41 @@ function medley(r, d, o) {
   for (const k of p) { if (k === 'hurdle') { x = PIECES.hurdle(r, x, .16 * d, o); x = PIECES.hurdle(r, x, .16 * d, o) + .5; } else if (k === 'stairs') x = PIECES.stairs(r, x, .13 * d, o, 3) + .6; else x = PIECES[k](r, x, Math.min(k === 'box' ? .1 + .4 * d : .1 + .3 * d, .4), o); }
   return x - .5;
 }
-function arena(r, n, o) {
-  const goal = [r.u(6, 8), r.u(-1.5, 1.5)]; let k = 0;
-  while (k < n) { const hx = r.u(.12, .25), hy = r() < .35 ? r.u(.5, .9) : r.u(.12, .25), x = r.u(1, goal[0] - .3), y = r.u(-2.6, 2.6); if (Math.hypot(Math.max(Math.abs(goal[0] - x) - hx, 0), Math.max(Math.abs(goal[1] - y) - hy, 0)) < .7) continue; o.push(box(x, y, hx, hy, .45, 'pillar')); k++; }
-  return goal;
+const ROOM = 1.2, WALL = .05, DOOR = .9;                                  // corridor spacing, half a wall's thickness, where the entrance is
+// n rooms deep and n - 1 wide, closed all round, one entrance, exactly one route between any two rooms. Returns the target.
+function maze(r, n, o) {
+  const W = n, H = n - 1, pick = k => Math.min(k - 1, Math.floor(r() * k)), door = pick(H), ox = DOOR, oy = -(door + .5) * ROOM, grid = () => Array.from({ length: W }, () => new Array(H).fill(true)), right = grid(), up = grid(), seen = new Set([door * 100]), path = [[0, door]];
+  while (path.length) {
+    const [x, y] = path[path.length - 1], go = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [x + a, y + b]).filter(([u, v]) => u >= 0 && u < W && v >= 0 && v < H && !seen.has(v * 100 + u));
+    if (!go.length) { path.pop(); continue; }
+    const [u, v] = go[pick(go.length)]; seen.add(v * 100 + u); path.push([u, v]); if (u !== x) right[Math.min(u, x)][y] = false; else up[x][Math.min(v, y)] = false;
+  }
+  const wall = (x1, y1, x2, y2) => o.push(box(ox + (x1 + x2) / 2 * ROOM, oy + (y1 + y2) / 2 * ROOM, (x2 - x1) / 2 * ROOM + WALL, (y2 - y1) / 2 * ROOM + WALL, .45, 'pillar'));
+  wall(0, 0, W, 0); wall(0, H, W, H); wall(W, 0, W, H); if (door > 0) wall(0, 0, 0, door); if (door < H - 1) wall(0, door + 1, 0, H);
+  for (let x = 0; x < W - 1; x++) for (let y = 0; y < H; y++) { const a = y; while (y < H && right[x][y]) y++; if (y > a) wall(x + 1, a, x + 1, y); }   // join neighbouring pieces into long walls
+  for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) { const a = x; while (x < W && up[x][y]) x++; if (x > a) wall(a, y + 1, x, y + 1); }
+  return [ox + (W - .5) * ROOM, oy + (pick(H) + .5) * ROOM];
+}
+// pillars and short walls inside a fence. Only layouts with a way through are used
+function field(r, n, o) {
+  for (;;) {
+    const goal = [r.u(6, 8), r.u(-1.5, 1.5)], e = goal[0] + 1, b = []; for (const s of [-1, 1]) b.push(box((.7 + e) / 2, s * 2.9, (e - .7) / 2, WALL, .45, 'pillar'), box(.7, s * 1.8, WALL, 1.1, .45, 'pillar')); b.push(box(e, 0, WALL, 2.9, .45, 'pillar'));
+    while (b.length < n + 5) { const hx = r.u(.12, .25), hy = r() < .35 ? r.u(.5, .9) : r.u(.12, .25), x = r.u(1.5, goal[0] - .3), y = r.u(-2.6, 2.6); if (Math.hypot(Math.max(Math.abs(goal[0] - x) - hx, 0), Math.max(Math.abs(goal[1] - y) - hy, 0)) >= .7) b.push(box(x, y, hx, hy, .45, 'pillar')); }
+    if (reachable(b, goal, [0, 0], .42)) { o.push(...b); return goal; }
+  }
+}
+const X0 = -1.5, Y0 = -7, GRID = .2, NX = 60, NY = 70, cell = (v, o, n) => clamp(Math.round((v - o) / GRID), 0, n - 1);   // 20 cm squares, for the memory and for checking routes
+export function reachable(boxes, goal, from = [0, 0], gap = .33) {                    // is there a way from here to there that is wide enough for the robot?
+  const free = (i, j) => { const x = X0 + i * GRID, y = Y0 + j * GRID; return boxes.every(b => Math.hypot(Math.max(Math.abs(x - b.x) - b.hx, 0), Math.max(Math.abs(y - b.y) - b.hy, 0)) > gap); };
+  const seen = new Uint8Array(NX * NY), todo = [[cell(from[0], X0, NX), cell(from[1], Y0, NY)]], gi = cell(goal[0], X0, NX), gj = cell(goal[1], Y0, NY); seen[todo[0][0] * NY + todo[0][1]] = 1;
+  while (todo.length) { const [i, j] = todo.pop(); if (Math.abs(i - gi) < 2 && Math.abs(j - gj) < 2) return true; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= NX || v >= NY || seen[u * NY + v]) continue; seen[u * NY + v] = 1; if (free(u, v)) todo.push([u, v]); } }
+  return false;
+}
+const AROUND = []; for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) if (Math.hypot(i, j) * GRID <= .35) AROUND.push([i, j]);
+class Crumbs {                                                            // the navigator's memory: which squares it has been in, how often and how recently
+  constructor() { this.visits = new Float64Array(NX * NY); this.seen = new Float64Array(NX * NY).fill(-1e3); this.t = 0; }
+  drop(x, y) { this.t += .2; const i = cell(x, X0, NX), j = cell(y, Y0, NY), done = new Set(); for (const [a, b] of AROUND) done.add(clamp(i + a, 0, NX - 1) * NY + clamp(j + b, 0, NY - 1)); for (const k of done) { if (this.t - this.seen[k] > 4) this.visits[k]++; this.seen[k] = this.t; } }
+  feel(x, y, yaw, far) { const near = [], next = [], ago = []; for (let k = 0; k < 24; k++) { const a = yaw - PI + 2 * PI * k / 24, at = d => { const m = clamp(far[k] - .15, 0, d); return cell(x + m * Math.cos(a), X0, NX) * NY + cell(y + m * Math.sin(a), Y0, NY); }, p = at(.6), q = at(1.2); near.push(Math.min(this.visits[p], 3) / 3); next.push(Math.min(this.visits[q], 3) / 3); ago.push(Math.exp(-(this.t - this.seen[p]) / 6)); } return [...near, ...next, ...ago]; }
 }
 export function heightAt(boxes, x, y) { let h = 0; for (const b of boxes) if (b.under === undefined && Math.abs(x - b.x) <= b.hx && Math.abs(y - b.y) <= b.hy) h = Math.max(h, b.h + (b.slope || 0) * (x - b.x)); return h; }
 
@@ -52,7 +83,8 @@ export const SCENES = {
   drive:   { name: 'Drive it', short: 'Drive', group: 'Play', own: 'steer', brains: ['steer', 'real'], secs: 10, test: 'follow random orders for 10 seconds without falling' },
   build:   { name: 'Build a course', group: 'Play', own: 'onebrain', brains: ['onebrain', 'walk', 'jump'], secs: 60 },
   mixed:   { name: 'Mixed course', short: 'Mixed course', group: 'Play', own: 'onebrain', brains: ['onebrain', 'jump', 'walk'], secs: 30, make: medley, dial: { name: 'Difficulty', min: .1, max: 1, top: 1.3, step: .05, at: .75, show: pc } },
-  findway: { name: 'Find the way', group: 'Play', own: 'steer', brains: ['steer', 'real'], secs: 40, dial: { name: 'Obstacles', min: 0, max: 16, top: 22, step: 1, at: 12, show: v => `${v}` }, test: 'reach the green target' },
+  findway: { name: 'Solve a maze', short: 'Maze', group: 'Play', own: 'steer', brains: ['steer', 'real'], secs: 90, dial: { name: 'Maze size', min: 2, max: 6, top: 7, step: 1, at: 5, show: v => `${v} × ${v - 1} rooms` }, test: 'reach the target inside the maze' },
+  field:   { name: 'Cross an obstacle field', short: 'Field', group: 'Play', own: 'steer', brains: ['steer', 'real'], secs: 90, dial: { name: 'Obstacles', min: 0, max: 16, top: 22, step: 1, at: 12, show: v => `${v}` }, test: 'reach the target through the obstacles' },
   hurdles: { name: 'Hurdles', group: 'Walk', own: 'walk', brains: ['walk', 'onebrain', 'jump', 'camera'], secs: 30, make: repeat(6, 'hurdle'), dial: { name: 'Hurdle height', min: .02, max: .16, top: .26, step: .01, at: .14, show: cm } },
   blocks:  { name: 'Uneven blocks', short: 'Blocks', group: 'Walk', own: 'walk', brains: ['walk', 'onebrain', 'jump', 'camera'], secs: 30, make: repeat(2, 'blocks'), dial: { name: 'Block height', min: .02, max: .14, top: .24, step: .01, at: .12, show: cm } },
   stairs:  { name: 'Stairs', group: 'Walk', own: 'walk', brains: ['walk', 'onebrain', 'jump', 'camera'], secs: 30, make: repeat(2, 'stairs'), dial: { name: 'Step height', min: .02, max: .13, top: .20, step: .01, at: .12, show: cm } },
@@ -86,7 +118,7 @@ export class Lab {
     const S = SCENES[set.scene], r = this.r = rng(seed), W = this.world = { ...WORLD, ...set.world }, o = [], d = S.dial ? set.dial ?? S.dial.at : 0; this.set = set; this.S = S; this.d = d;
     this.goal = null; let finish = 1e9;
     if (set.scene === 'build') { let x = r.u(1.2, 1.5); for (const p of set.pieces || []) x = PIECES[p.k](r, x, p.h, o); finish = (set.pieces || []).length ? x - .3 : 4; }
-    else if (set.scene === 'findway') this.goal = arena(r, d, o);
+    else if (set.scene === 'findway' || set.scene === 'field') { this.goal = (set.scene === 'field' ? field : maze)(r, d, o); this.crumbs = new Crumbs(); this.trail = [[0, 0]]; }
     else if (set.scene === 'ice') { o.push(box(4.2, 0, 3.4, LANE, .004, 'ice')); finish = 7; }
     else if (S.make) finish = S.make(r, d, o, set);
     this.boxes = o; this.finish = finish; this.bars = o.filter(b => b.k === 'bar');
@@ -143,10 +175,12 @@ export class Lab {
   look() {                                                                 // the navigator's laser scanner: 24 directions, 3 m
     const q = this.data.qpos, out = []; for (let k = 0; k < 24; k++) { const a = this.yaw - PI + 2 * PI * k / 24, d = [Math.cos(a), Math.sin(a)].map(v => Math.abs(v) < 1e-6 ? 1e-6 : v); let t = 3; for (const b of this.boxes) { const x1 = (b.x - b.hx - q[0]) / d[0], x2 = (b.x + b.hx - q[0]) / d[0], y1 = (b.y - b.hy - q[1]) / d[1], y2 = (b.y + b.hy - q[1]) / d[1], n = Math.max(Math.min(x1, x2), Math.min(y1, y2)), f = Math.min(Math.max(x1, x2), Math.max(y1, y2)); if (f > Math.max(n, 0)) t = Math.min(t, Math.max(n, 0)); } out.push(t); } return this.laser = out;
   }
+  newGoal(g) { this.goal = g; this.crumbs = new Crumbs(); const q = this.data.qpos; this.trail = [[q[0], q[1]]]; }
   speed() { const v = this.data.qvel, c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [c * v[0] + s * v[1], -s * v[0] + c * v[1], v[5]]; }
   navigate() {
-    const q = this.data.qpos, g = [this.goal[0] - q[0], this.goal[1] - q[1]], D = Math.hypot(...g), a = Math.atan2(g[1], g[0]) - this.yaw;
-    this.last = Array.from(think(this.brains.navigator, [...this.look().map(v => v / 3), Math.min(D, 5) / 5, Math.cos(a), Math.sin(a), ...this.speed(), ...this.last])).map(v => clamp(v, -1, 1));
+    const q = this.data.qpos, g = [this.goal[0] - q[0], this.goal[1] - q[1]], D = Math.hypot(...g), a = Math.atan2(g[1], g[0]) - this.yaw, far = this.look(), old = this.trail[this.trail.length - 1];
+    this.crumbs.drop(q[0], q[1]); if (Math.hypot(q[0] - old[0], q[1] - old[1]) > .25) this.trail.push([q[0], q[1]]);
+    this.last = Array.from(think(this.brains.navigator, [...far.map(v => v / 3), ...this.crumbs.feel(q[0], q[1], this.yaw, far), Math.min(D, 8) / 8, Math.cos(a), Math.sin(a), ...this.speed(), ...this.last])).map(v => clamp(v, -1, 1));
     this.now = this.last.map((v, i) => LO[i] + (v + 1) / 2 * (HI[i] - LO[i]));
   }
   step() {                                                                 // one decision, 0.02 s
@@ -154,8 +188,8 @@ export class Lab {
     if (this.state !== 'running') { const u = D.ctrl; for (let i = 0; i < 12; i++) u[i] = HOME[i]; for (let i = 0; i < 5; i++) this.mj.mj_step(this.model, D); this.pose(); return; }
     const brain = t ? { flip: 'backflip', getup: 'getup' }[t] || 'tricks' : this.brain, hz = brain === 'tricks' ? 1 : brain === 'run' ? 3 : 2;
     if (sc === 'drive') { if (this.auto && this.n % 100 === 0) this.command = this.r() < .15 ? [0, 0, 0] : [this.r.u(-.6, 1), this.r.u(-.4, .4), this.r.u(-1.2, 1.2)]; const k = [.05, .03, .08]; for (let i = 0; i < 3; i++) this.now[i] += clamp(this.command[i] - this.now[i], -k[i], k[i]); }
-    if (sc === 'findway' && this.n % 10 === 0) this.navigate();
-    const flat = sc === 'drive' || sc === 'findway', o = this.senses(!['steer', 'real', 'tricks', 'getup', 'backflip'].includes(brain), flat ? [] : this.boxes, hz); let a;
+    if (this.goal && this.n % 10 === 0) this.navigate();
+    const flat = sc === 'drive' || !!this.goal, o = this.senses(!['steer', 'real', 'tricks', 'getup', 'backflip'].includes(brain), flat ? [] : this.boxes, hz); let a;
     if (brain === 'camera') { if (this.n % 5 === 0) this.photo();[a, this.h] = thinkCamera(this.brains.camera, o.slice(0, 49), this.pic, this.h); } else a = think(this.brains[brain], brain === 'walk' || brain === 'jump' ? o : o.concat(this.extras(brain)));
     a = Float64Array.from(a, (v, i) => clamp(v, -5, 5) * (brain === 'getup' ? REACH[i % 3] : 1)); this.queue = [a, this.queue[0], this.queue[1]]; this.act = this.queue[W.delay];
     const u = D.ctrl; for (let i = 0; i < 12; i++) u[i] = HOME[i] + SCALE[i % 3] * this.act[i];
@@ -193,4 +227,4 @@ export class Lab {
 
 // one hidden run, as fast as the computer allows. Same rules as the Python tests, random shoves included.
 export function test(lab, set, seed) { lab.auto = true; lab.start({ ...set, world: { shoves: true, ...set.world } }, seed); while (lab.state === 'running') lab.step(); return { state: lab.state, why: lab.why, time: lab.time, air: lab.bestAir, top: lab.topSpeed }; }
-export const needs = set => { const b = new Set([set.brain || SCENES[set.scene].own]); if (set.scene === 'findway') b.add('navigator'); if (set.scene === 'drive') ['tricks', 'backflip', 'getup'].forEach(x => b.add(x)); return [...b]; };
+export const needs = set => { const b = new Set([set.brain || SCENES[set.scene].own]); if (set.scene === 'findway' || set.scene === 'field') b.add('navigator'); if (set.scene === 'drive') ['tricks', 'backflip', 'getup'].forEach(x => b.add(x)); return [...b]; };
