@@ -38,6 +38,16 @@ The same robot, with a second brain that jumps onto boxes and over walls the wal
 python watch_jump.py --course boxes --height 0.4
 ```
 
+## Part 3: thirteen new skills
+
+Steering, 80 cm gaps, 28° ramps, ice, running, getting up, tricks, carrying, crawling, finding its own way, seeing with a camera, coping with messy conditions, and a backflip.
+
+[![Clips of the new skills](media/skills.gif)](media/skills.mp4)
+
+**[Watch the video](media/skills.mp4)** · **[Results, what went wrong, and guide](SKILLS.md)**
+
+**Drive it yourself:** run `python -m http.server -d docs 8000`, then open <http://localhost:8000/play.html>.
+
 ## Quick start
 
 ```bash
@@ -74,7 +84,8 @@ python -m http.server -d docs 8000              # then open http://localhost:800
 | `watch.py` | Live viewer and video recorder |
 | `export_web.py` | Exports a brain to the browser simulator |
 | `jump.py`, `train_jump.py`, `evaluate_jump.py`, `watch_jump.py` | Part 2: the jumping course, training, test and viewer |
-| `trained/` | Ready-made brains: untrained, one minute, fully trained, and jumping |
+| `skills.py` and the files listed in [SKILLS.md](SKILLS.md) | Part 3: the thirteen new skills |
+| `trained/` | Ready-made brains: untrained, one minute, fully trained, jumping, and the Part 3 skills |
 
 ## Limits
 

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Drive the robot dog</title>
+<meta name="claude:search" content="A live 3D playground where you drive a simulated four-legged robot dog with the arrow keys or on-screen buttons, and make it stand up, spin, dance, do a backflip or get up after being knocked over. Every move is a trained neural network running with real physics in the browser. Looks like a green training field.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;color-scheme:light;background:#7fa457;color:#17240f;font:17px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+#stage{position:relative;flex:1;min-height:0;background:linear-gradient(#7db8e0,#cfe6f2 30%)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#head{position:absolute;left:max(4vw,16px);right:16px;top:14px;pointer-events:none}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Barlow Condensed",Impact,sans-serif;margin:0}
+#msg{font-weight:600;font-size:18px}
+#pad{background:#2f4a1f;color:#fff;padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:14px 36px;align-items:center;justify-content:space-between}
+.keys{display:grid;grid-template-columns:repeat(3,56px);gap:6px}.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 16px Barlow,sans-serif;min-height:46px;padding:0 14px;border:2px solid #fff;border-radius:8px;background:transparent;color:#fff;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.keys button{padding:0;font-size:20px}button:hover{background:#ffffff22}button.on,button[aria-pressed=true]{background:#fff;color:#2f4a1f}
+:focus-visible{outline:3px solid #ffd75a;outline-offset:2px}
+.hint{font-size:15px;max-width:34ch;margin:0}.hint a{color:#fff}
+@media(max-width:600px){#pad{gap:12px}.keys{grid-template-columns:repeat(3,52px)}.hint{max-width:none}}
+</style></head><body>
+<div id="stage"><canvas id="cv" aria-label="3D view of the robot dog on a field"></canvas><div id="head"><h1>Drive the robot dog</h1><div id="msg" role="status">Loading the physics engine…</div></div></div>
+<div id="pad"><div class="keys" id="keys"></div><div class="row" id="moves"></div>
+<p class="hint">Arrow keys or WASD to drive, Q and E to step sideways, Shift to go slowly. Drag to look around. <a href="index.html">Obstacle courses</a></p></div>
+<script type="module">
+{
+const $=i=>document.getElementById(i),say=t=>$('msg').textContent=t;
+(async()=>{try{
+const T=await import('./three.module.js'),S=await import('./play-sim.js'),{default:load}=await import('./mujoco.js'),{default:all}=await import('./play-brains.js'),{default:mesh}=await import('./dog-mesh.js');
+const get=async(u,t)=>{const r=await fetch(u);if(!r.ok)throw Error(u+' '+r.status);return r[t]()};
+const [wasm,xml,parts]=await Promise.all([get('mujoco.wasm','arrayBuffer'),get('robot.xml','text'),get('dog.json','json')]);
+const bin=Uint8Array.from(atob(mesh),c=>c.charCodeAt(0)).buffer,mj=await load({wasmBinary:new Uint8Array(wasm)}),dog=new S.Player(mj,xml,S.unpack(all));dog.begin();
+const ren=new T.WebGLRenderer({canvas:$('cv'),antialias:true,alpha:true});ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;ren.setPixelRatio(Math.min(devicePixelRatio,2));
+const sc=new T.Scene();sc.fog=new T.Fog(0xcfe6f2,10,30);const cam=new T.PerspectiveCamera(40,2,.05,80);cam.up.set(0,0,1);
+sc.add(new T.HemisphereLight(0xeaf5ff,0x6f8a4a,1.7));const sun=new T.DirectionalLight(0xfff2dd,2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:.5,far:14});sun.shadow.normalBias=.01;sc.add(sun,sun.target);
+// a mown field: stripes make speed and turning easy to see
+const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#86ab5c';g.fillRect(0,0,256,256);g.fillStyle='#7a9f51';g.fillRect(0,0,128,256);g.strokeStyle='#ffffff66';g.lineWidth=3;g.strokeRect(0,0,256,256);
+const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(100,100);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
+const field=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshStandardMaterial({map:tex,roughness:1}));field.receiveShadow=true;sc.add(field);
+const NB=['world','base'];for(const l of['FL','FR','RL','RR'])for(const p of['hip','thigh','calf'])NB.push(l+'_'+p);const bodies=NB.map(()=>{const o=new T.Group();sc.add(o);return o});
+for(const p of parts){const a=new T.BufferGeometry();a.setAttribute('position',new T.BufferAttribute(new Float32Array(bin,p.v[0],p.v[1]*3),3));a.setIndex(new T.BufferAttribute(new Uint32Array(bin,p.f[0],p.f[1]*3),1));const b=a.toNonIndexed();b.computeVertexNormals();const L=(p.rgba[0]+p.rgba[1]+p.rgba[2])/3,m=new T.Mesh(b,new T.MeshStandardMaterial({color:L<.1?0x24262b:L>.95?0xf4f4f2:0xaab3c0,roughness:.45,metalness:.1,side:T.DoubleSide}));m.castShadow=m.receiveShadow=true;bodies[NB.indexOf(p.body)].add(m)}
+
+const held=new Set(),K={ArrowUp:'f',w:'f',ArrowDown:'b',s:'b',ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',q:'x',e:'y',Shift:'slow'};
+const order=()=>{const h=k=>held.has(k)?1:0,s=held.has('slow')?.45:1;dog.command=[(h('f')*1-h('b')*.6)*s,(h('x')-h('y'))*.4*s,(h('l')-h('r'))*1.2*s];
+if(held.size&&!(held.size===1&&held.has('slow'))&&['stand','spin','dance'].includes(dog.mode))dog.leave();document.querySelectorAll('#keys button').forEach(b=>b.classList.toggle('on',held.has(b.dataset.k)))};
+const key=e=>K[e.key]||K[e.key.toLowerCase()];
+addEventListener('keydown',e=>{const k=key(e);if(k){if(k!=='slow')e.preventDefault();held.add(k);order()}});addEventListener('keyup',e=>{const k=key(e);if(k){held.delete(k);order()}});addEventListener('blur',()=>{held.clear();order()});
+for(const [k,t,n] of[['x','↖','Step left'],['f','↑','Forward'],['y','↗','Step right'],['l','←','Turn left'],['b','↓','Back'],['r','→','Turn right']]){const b=document.createElement('button');b.textContent=t;b.ariaLabel=n;b.dataset.k=k;b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);held.add(k);order()};b.onpointerup=b.onpointercancel=()=>{held.delete(k);order()};$('keys').append(b)}
+const M=[['dance','Dance'],['spin','Spin'],['stand','Stand up tall'],['flip','Backflip'],['tip','Knock it over'],['reset','Start again']],btn={};
+for(const [k,t] of M){const b=btn[k]=document.createElement('button');b.textContent=t;b.onclick=()=>{b.blur();if(k==='reset')return dog.begin();if(k==='tip')return dog.tip();if(dog.mode==='getup'||dog.mode==='flip')return;dog.mode===k?dog.leave():dog.set(k)};$('moves').append(b)}
+let az=-2.3,el=.38,drag=null,follow=0;const cv=$('cv');cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!drag)return;az-=(e.clientX-drag[0])*.008;el=Math.min(1.4,Math.max(.08,el+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY]};cv.onpointerup=cv.onpointercancel=()=>drag=null;
+let dist=3;const rs=()=>{const w=$('stage').clientWidth,h=$('stage').clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dist=w<h?3.6:3};const ro=new ResizeObserver(rs);ro.observe($('stage'));rs();
+const pose=()=>({p:Float32Array.from(dog.data.xpos),q:Float32Array.from(dog.data.xquat)});let prev=pose(),cur=prev,acc=0,last=0,cx=0,cy=0,shown='';const qa=new T.Quaternion,qb=new T.Quaternion;
+const TXT={drive:'',stand:'Standing on its back legs',spin:'Spinning',dance:'Dancing',flip:'Backflip',getup:'Getting up'};
+function frame(now){requestAnimationFrame(frame);acc+=Math.min(.05,(now-last)/1000);last=now;while(acc>=.02){acc-=.02;prev=cur;dog.tick();if(!Number.isFinite(dog.data.qpos[0]))dog.begin();cur=pose()}
+const a=acc/.02;bodies.forEach((g,i)=>{if(!i)return;const k=i*3,j=i*4;g.position.set(...[0,1,2].map(n=>prev.p[k+n]+(cur.p[k+n]-prev.p[k+n])*a));qa.set(prev.q[j+1],prev.q[j+2],prev.q[j+3],prev.q[j]);qb.set(cur.q[j+1],cur.q[j+2],cur.q[j+3],cur.q[j]);g.quaternion.copy(qa.slerp(qb,a))});
+const b=bodies[1].position;cx+=(b.x-cx)*.12;cy+=(b.y-cy)*.12;cam.position.set(cx+dist*Math.cos(el)*Math.cos(az),cy+dist*Math.cos(el)*Math.sin(az),.25+dist*Math.sin(el));cam.lookAt(cx,cy,.3);sun.position.set(cx-2.5,cy-3,6);sun.target.position.set(cx,cy,0);
+if(shown!==dog.mode){shown=dog.mode;say(TXT[shown]);for(const k in btn)if(k in TXT)btn[k].setAttribute('aria-pressed',k===shown)}ren.render(sc,cam)}
+say('');window.__ready=1;window.__dog=dog;requestAnimationFrame(t=>{last=t;frame(t)});
+}catch(e){console.error(e);say('The playground could not start in this browser: '+e.message)}})();
+}
+</script></body></html>

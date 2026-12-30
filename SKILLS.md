@@ -1,0 +1,100 @@
+# Part 3: thirteen new skills
+
+Parts 1 and 2 taught the robot dog to walk over obstacles and to jump. Part 3 teaches it 13 more things, using the same robot and mostly the same method.
+
+[![Clips of the new skills](media/skills.gif)](media/skills.mp4)
+
+**[Watch the video](media/skills.mp4)** · [Part 1](README.md) · [Part 2](JUMPING.md)
+
+**Drive it yourself:** run `python -m http.server -d docs 8000` and open <http://localhost:8000/play.html>. Use the arrow keys to steer, and the buttons for tricks.
+
+## Results
+
+All tests use new random situations, usually 100 to 300 runs. "Before" is an older brain on the same test.
+
+| # | Skill | Test | Before | After |
+|---|---|---|---|---|
+| 1 | Steering | Follow 7 different orders | can't be steered | within 0.06 m/s of the order, no falls |
+| 2 | Gaps | Four 80 cm gaps in a row | 0% | **100%** |
+| | | Four 90 cm gaps, wider than it practised | 0% | 98% |
+| | | Four 20 cm gaps | 6% | 82% |
+| 3 | Slopes | 28° ramps, up and down | 0% | **98%** |
+| | Ice | Grip 0.12, like wet ice | 1% | **96%** |
+| 4 | Running | Top speed on flat ground | 0.7 m/s | **6.6 m/s**, see the note below |
+| 5 | Getting up | Dropped at random, up to upside down | not tested | **100%**, typically within half a second |
+| 6 | One brain | Hurdles, box, stairs and wall mixed, 75% height | 82% | **94%** |
+| | | The same at full height | 46% | 72% |
+| 7 | Stand on back legs | Stay up for 8 seconds | - | 76% |
+| | Spin | Turning on the spot | - | 0.65 turns a second, no falls |
+| | Dance | Sway and bob to a beat | - | within 1° and 1 cm of the moves, 5% fall |
+| 8 | Carrying | 7 kg over low hurdles | 98% | 99%, see the note below |
+| 9 | Crawling | Under 24 cm bars, without touching them | 0% | **99%** |
+| 10 | Finding its way | Reach a target through 16 obstacles | - | **98%** |
+| 11 | Camera | 13 cm stairs, using only a depth camera | 0% with the camera covered | **95%** |
+| | | 16 cm hurdles | 0% with the camera covered | 53% |
+| 12 | Ready for reality | Falls in 10 s with noisy senses, late commands and weak motors | 37% fall | **2% fall** |
+| 13 | Backflip | Land facing forward, full Earth gravity | - | **100%** |
+
+The full numbers are in [`trained/skills/results.json`](trained/skills/results.json).
+
+## What didn't go to plan
+
+- **Carrying needed no special training.** The Part 1 walking brain already carries up to 7 kg almost perfectly. The trained version is no better, only slower.
+- **Running is probably too fast to be real.** The joints stay under the speed a real motor can reach, but the simulated motors keep full strength at any speed. Real ones don't.
+- **One brain is a compromise.** It handles the mixed course far better than either specialist. On a single obstacle type, the specialist usually wins: 97% against 84% on hurdles, and 87% against 62% on 40 cm walls. A second training round made it worse overall, so this is the first one.
+- **The camera struggles with the tallest hurdles.** Its picture is only 16 by 12 dots, 10 times a second.
+- **Narrow gaps are harder than wide ones.** It practised mostly wide gaps, so 20 cm ones trip it more often.
+- **Getting up failed at first.** The robot learned to lie still. Starting it slightly tilted, and working up to upside down, fixed it.
+- **The backflip took three versions.** The first two landed every time, but twisted to face backwards. Ending every try that tipped sideways gave a clean flip.
+- **Bugs we caught by checking:** a "gap" that was accidentally filled in, two courses too long for their time limit, and a load that the physics flung hundreds of metres. All were fixed, and the affected skills were retested.
+
+## How each one was taught
+
+| Skill | The main idea |
+|---|---|
+| Steering | Random orders during practice, with points for matching speed and turning |
+| Gaps | Starts from the jumping brain. Gaps widen as it succeeds, and a missed landing ends the run |
+| Slopes and ice | Ramps get steeper, and grip gets lower |
+| Running | Points for speed, and penalties for joints spinning too fast |
+| Getting up | Points for each bit it turns upright, then for standing still |
+| One brain | Every obstacle type mixed. It must work out from the ground ahead whether to step or jump |
+| Tricks | One brain with a switch for each trick |
+| Carrying | A loose box in a tray, with a weight the robot isn't told |
+| Crawling | Extra senses for the next bar's distance and height. Touching a bar ends the run |
+| Finding its way | A second, small brain looks in 24 directions and gives orders to the steering brain. It learned on a simple dot in minutes, then worked on the full robot without more training |
+| Camera | The walking brain acts as teacher. The student sees only the depth picture and its own joints, and has a memory |
+| Ready for reality | Every practice robot gets different noise, delays, weight, grip and motor strength |
+| Backflip | Practice starts at about half of Earth's gravity, and rises to full |
+
+## Try them
+
+```bash
+python watch_skill.py backflip            # live 3D window (on macOS: mjpython watch_skill.py ...)
+python evaluate_skill.py gaps             # repeat a test, or: all
+python train_skill.py steer               # train one yourself, 15 to 45 minutes each
+python find_way.py train                  # the navigator
+python camera.py train                    # the camera student
+```
+
+`watch_skill.py` knows: `steer`, `gaps`, `slopes`, `ice`, `run`, `getup`, `onebrain`, `stand`, `spin`, `dance`, `carry`, `crawl`, `findway`, `camera`, `real` and `backflip`.
+
+Some included brains had extra rounds with different settings (running, tricks, carrying, getting up and the backflip), so one run of `train_skill.py` may not match the table. To add a round:
+
+```bash
+python train_skill.py getup --start-from my_skills/getup.zip --explore 0.4 --start-level 0.7 --out my_skills2
+```
+
+## The files
+
+| File | What's inside |
+|---|---|
+| `skills.py` | The shared base, and skills 1 to 5 |
+| `skills_more.py` | Skills 6 to 9, 12 and 13 |
+| `find_way.py`, `camera.py` | Skills 10 and 11 |
+| `train_skill.py`, `evaluate_skill.py`, `skill_tests_more.py`, `watch_skill.py` | Training, testing and watching |
+| `export_skills.py`, `docs/play.html` | The browser playground |
+| `trained/skills/` | The trained brains |
+
+## Limits
+
+This is all simulation. Even the "ready for reality" brain has never been near a real robot, and it still receives a speed estimate that a real robot would have to work out for itself. Apart from the camera skill, the robot is told the exact ground height. Its legs don't collide with each other, which makes getting up and the backflip easier than they really are.

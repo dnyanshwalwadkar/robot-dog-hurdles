@@ -1,0 +1,614 @@
+{
+ "steer": {
+  "stand still": {
+   "asked": [
+    0,
+    0,
+    0
+   ],
+   "got": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "fell": 0
+  },
+  "walk 0.5": {
+   "asked": [
+    0.5,
+    0,
+    0
+   ],
+   "got": [
+    0.49,
+    0.01,
+    0.01
+   ],
+   "fell": 0
+  },
+  "walk 1.0": {
+   "asked": [
+    1,
+    0,
+    0
+   ],
+   "got": [
+    0.97,
+    -0.02,
+    0.01
+   ],
+   "fell": 0
+  },
+  "back 0.5": {
+   "asked": [
+    -0.5,
+    0,
+    0
+   ],
+   "got": [
+    -0.44,
+    0.02,
+    0.01
+   ],
+   "fell": 0
+  },
+  "sideways 0.3": {
+   "asked": [
+    0,
+    0.3,
+    0
+   ],
+   "got": [
+    0.01,
+    0.27,
+    -0.02
+   ],
+   "fell": 0
+  },
+  "turn 1.0": {
+   "asked": [
+    0,
+    0,
+    1.0
+   ],
+   "got": [
+    0.02,
+    0.02,
+    1.0
+   ],
+   "fell": 0
+  },
+  "walk 0.6 + turn 0.8": {
+   "asked": [
+    0.6,
+    0,
+    0.8
+   ],
+   "got": [
+    0.59,
+    -0.01,
+    0.78
+   ],
+   "fell": 0
+  }
+ },
+ "gaps": {
+  "20 cm": {
+   "new": [
+    82,
+    18,
+    5.2
+   ],
+   "old": [
+    6,
+    93,
+    8.6
+   ]
+  },
+  "40 cm": {
+   "new": [
+    89,
+    11,
+    5.2
+   ],
+   "old": [
+    0,
+    100,
+    0.0
+   ]
+  },
+  "60 cm": {
+   "new": [
+    99,
+    1,
+    5.5
+   ],
+   "old": [
+    0,
+    100,
+    0.0
+   ]
+  },
+  "70 cm": {
+   "new": [
+    100,
+    0,
+    5.7
+   ],
+   "old": [
+    0,
+    100,
+    0.0
+   ]
+  },
+  "80 cm": {
+   "new": [
+    100,
+    0,
+    5.9
+   ],
+   "old": [
+    0,
+    100,
+    0.0
+   ]
+  },
+  "90 cm": {
+   "new": [
+    98,
+    2,
+    6.3
+   ],
+   "old": [
+    0,
+    100,
+    0.0
+   ]
+  }
+ },
+ "run": {
+  "speed": 6.63,
+  "fell": 0,
+  "joint_speed_99": 23.4,
+  "old_speed": 0.7
+ },
+ "getup": {
+  "tipped 54 to 180 degrees": {
+   "standing": 100,
+   "median_seconds": 0.4
+  },
+  "tipped 33 to 110 degrees": {
+   "standing": 100,
+   "median_seconds": 0.2
+  }
+ },
+ "slopes": {
+  "10 degree ramp": {
+   "new": [
+    100,
+    0,
+    16.2
+   ],
+   "old": [
+    100,
+    0,
+    14.3
+   ]
+  },
+  "20 degree ramp": {
+   "new": [
+    100,
+    0,
+    16.1
+   ],
+   "old": [
+    96,
+    4,
+    14.4
+   ]
+  },
+  "28 degree ramp": {
+   "new": [
+    98,
+    2,
+    16.3
+   ],
+   "old": [
+    0,
+    100,
+    0.0
+   ]
+  },
+  "ice, grip 0.3": {
+   "new": [
+    100,
+    0,
+    11.7
+   ],
+   "old": [
+    64,
+    36,
+    10.7
+   ]
+  },
+  "ice, grip 0.2": {
+   "new": [
+    100,
+    0,
+    11.7
+   ],
+   "old": [
+    16,
+    84,
+    11.1
+   ]
+  },
+  "ice, grip 0.12": {
+   "new": [
+    96,
+    4,
+    11.9
+   ],
+   "old": [
+    1,
+    99,
+    11.5
+   ]
+  }
+ },
+ "tricks": {
+  "stand": {
+   "fell_in_8s": 24,
+   "lean_degrees": 81
+  },
+  "spin": {
+   "fell_in_8s": 0,
+   "turns_per_second": 0.65
+  },
+  "dance": {
+   "fell_in_8s": 5,
+   "roll_error_deg": 0.9,
+   "pitch_error_deg": 0.5,
+   "height_error_cm": 0.3
+  }
+ },
+ "onebrain": {
+  "mixed course, 75% height": {
+   "one brain": 94,
+   "walking brain": 0,
+   "jumping brain": 82
+  },
+  "mixed course, full height": {
+   "one brain": 72,
+   "walking brain": 0,
+   "jumping brain": 46
+  },
+  "hurdles 16 cm": {
+   "one brain": 84,
+   "walking brain": 97,
+   "jumping brain": 72
+  },
+  "stairs 13 cm": {
+   "one brain": 84,
+   "walking brain": 99,
+   "jumping brain": 24
+  },
+  "blocks 14 cm": {
+   "one brain": 92,
+   "walking brain": 99,
+   "jumping brain": 72
+  },
+  "boxes 40 cm": {
+   "one brain": 96,
+   "walking brain": 0,
+   "jumping brain": 94
+  },
+  "walls 40 cm": {
+   "one brain": 62,
+   "walking brain": 0,
+   "jumping brain": 87
+  }
+ },
+ "findway": {
+  "6 obstacles": {
+   "reached": 100,
+   "crashed_or_fell": 0,
+   "seconds": 8.5
+  },
+  "11 obstacles": {
+   "reached": 100,
+   "crashed_or_fell": 0,
+   "seconds": 10.0
+  },
+  "16 obstacles": {
+   "reached": 98,
+   "crashed_or_fell": 2,
+   "seconds": 11.6
+  }
+ },
+ "crawl": {
+  "34 cm": {
+   "new": [
+    100,
+    0,
+    13.0
+   ],
+   "old": [
+    54,
+    46,
+    10.3
+   ]
+  },
+  "30 cm": {
+   "new": [
+    100,
+    0,
+    13.2
+   ],
+   "old": [
+    0,
+    100,
+    0.0
+   ]
+  },
+  "27 cm": {
+   "new": [
+    100,
+    0,
+    13.3
+   ],
+   "old": [
+    0,
+    100,
+    0.0
+   ]
+  },
+  "24 cm": {
+   "new": [
+    99,
+    1,
+    13.5
+   ],
+   "old": [
+    0,
+    100,
+    0.0
+   ]
+  },
+  "22 cm": {
+   "new": [
+    23,
+    77,
+    14.5
+   ],
+   "old": [
+    0,
+    100,
+    0.0
+   ]
+  }
+ },
+ "real": {
+  "severity 0.0": {
+   "new": {
+    "fell": 0,
+    "speed_error": 0.057
+   },
+   "old": {
+    "fell": 1,
+    "speed_error": 0.049
+   }
+  },
+  "severity 0.5": {
+   "new": {
+    "fell": 2,
+    "speed_error": 0.07
+   },
+   "old": {
+    "fell": 3,
+    "speed_error": 0.072
+   }
+  },
+  "severity 1.0": {
+   "new": {
+    "fell": 2,
+    "speed_error": 0.097
+   },
+   "old": {
+    "fell": 37,
+    "speed_error": 0.107
+   }
+  }
+ },
+ "backflip": {
+  "landed": 100,
+  "landed_facing_forward": 100,
+  "turned_past_300_degrees": 100,
+  "body_height_cm": 52,
+  "gravity": 9.81
+ },
+ "carry": {
+  "flat, 1 kg": {
+   "new": [
+    100,
+    0,
+    11.8
+   ],
+   "old": [
+    100,
+    0,
+    10.0
+   ]
+  },
+  "flat, 3 kg": {
+   "new": [
+    100,
+    0,
+    11.9
+   ],
+   "old": [
+    100,
+    0,
+    9.9
+   ]
+  },
+  "flat, 5 kg": {
+   "new": [
+    100,
+    0,
+    11.9
+   ],
+   "old": [
+    100,
+    0,
+    9.8
+   ]
+  },
+  "flat, 7 kg": {
+   "new": [
+    100,
+    0,
+    11.9
+   ],
+   "old": [
+    100,
+    0,
+    9.6
+   ]
+  },
+  "blocks, 1 kg": {
+   "new": [
+    100,
+    0,
+    10.0
+   ],
+   "old": [
+    100,
+    0,
+    8.5
+   ]
+  },
+  "blocks, 3 kg": {
+   "new": [
+    100,
+    0,
+    10.0
+   ],
+   "old": [
+    99,
+    1,
+    8.4
+   ]
+  },
+  "blocks, 5 kg": {
+   "new": [
+    100,
+    0,
+    10.1
+   ],
+   "old": [
+    100,
+    0,
+    8.3
+   ]
+  },
+  "blocks, 7 kg": {
+   "new": [
+    99,
+    1,
+    10.1
+   ],
+   "old": [
+    96,
+    4,
+    8.2
+   ]
+  },
+  "hurdles, 1 kg": {
+   "new": [
+    99,
+    1,
+    14.5
+   ],
+   "old": [
+    99,
+    1,
+    12.3
+   ]
+  },
+  "hurdles, 3 kg": {
+   "new": [
+    99,
+    1,
+    14.5
+   ],
+   "old": [
+    100,
+    0,
+    12.1
+   ]
+  },
+  "hurdles, 5 kg": {
+   "new": [
+    99,
+    1,
+    14.5
+   ],
+   "old": [
+    100,
+    0,
+    11.9
+   ]
+  },
+  "hurdles, 7 kg": {
+   "new": [
+    99,
+    1,
+    14.6
+   ],
+   "old": [
+    98,
+    2,
+    11.8
+   ]
+  }
+ },
+ "camera": {
+  "hurdles 50%": {
+   "camera": 100,
+   "covered": 100
+  },
+  "hurdles 75%": {
+   "camera": 90,
+   "covered": 49
+  },
+  "hurdles 100%": {
+   "camera": 53,
+   "covered": 0
+  },
+  "blocks 50%": {
+   "camera": 98,
+   "covered": 100
+  },
+  "blocks 75%": {
+   "camera": 96,
+   "covered": 94
+  },
+  "blocks 100%": {
+   "camera": 93,
+   "covered": 83
+  },
+  "stairs 50%": {
+   "camera": 100,
+   "covered": 24
+  },
+  "stairs 75%": {
+   "camera": 100,
+   "covered": 0
+  },
+  "stairs 100%": {
+   "camera": 95,
+   "covered": 0
+  }
+ }
+}
