@@ -3,102 +3,102 @@
   "finished": 100,
   "fell": 0,
   "of": 100,
-  "seconds": 10.1142
+  "seconds": 9.7782
  },
  "hurdles@0.25": {
   "finished": 100,
   "fell": 0,
   "of": 100,
-  "seconds": 12.364
+  "seconds": 11.9552
  },
  "hurdles@0.5": {
-  "finished": 100,
-  "fell": 0,
+  "finished": 99,
+  "fell": 1,
   "of": 100,
-  "seconds": 12.3308
+  "seconds": 11.992727272727272
  },
  "hurdles@0.75": {
   "finished": 100,
   "fell": 0,
   "of": 100,
-  "seconds": 12.304400000000001
+  "seconds": 12.084200000000001
  },
  "hurdles@1.0": {
-  "finished": 95,
-  "fell": 5,
+  "finished": 93,
+  "fell": 7,
   "of": 100,
-  "seconds": 12.415368421052632
+  "seconds": 12.304086021505377
  },
  "blocks@0.25": {
   "finished": 100,
   "fell": 0,
   "of": 100,
-  "seconds": 8.547
+  "seconds": 8.2674
  },
  "blocks@0.5": {
-  "finished": 98,
-  "fell": 2,
+  "finished": 100,
+  "fell": 0,
   "of": 100,
-  "seconds": 8.55
+  "seconds": 8.7706
  },
  "blocks@0.75": {
-  "finished": 99,
-  "fell": 1,
+  "finished": 97,
+  "fell": 2,
   "of": 100,
-  "seconds": 8.557171717171718
+  "seconds": 8.633814432989691
  },
  "blocks@1.0": {
-  "finished": 99,
-  "fell": 1,
+  "finished": 97,
+  "fell": 3,
   "of": 100,
-  "seconds": 8.56929292929293
+  "seconds": 8.65278350515464
  },
  "stairs@0.25": {
   "finished": 100,
   "fell": 0,
   "of": 100,
-  "seconds": 12.862400000000001
+  "seconds": 12.482000000000001
  },
  "stairs@0.5": {
-  "finished": 100,
-  "fell": 0,
+  "finished": 99,
+  "fell": 1,
   "of": 100,
-  "seconds": 12.873800000000001
+  "seconds": 12.572121212121212
  },
  "stairs@0.75": {
   "finished": 100,
   "fell": 0,
   "of": 100,
-  "seconds": 12.862200000000001
+  "seconds": 12.583
  },
  "stairs@1.0": {
-  "finished": 98,
-  "fell": 2,
+  "finished": 96,
+  "fell": 4,
   "of": 100,
-  "seconds": 12.827959183673471
+  "seconds": 12.577083333333333
  },
  "mixed@0.25": {
   "finished": 99,
-  "fell": 1,
+  "fell": 0,
   "of": 100,
-  "seconds": 17.825454545454544
+  "seconds": 17.250707070707072
  },
  "mixed@0.5": {
-  "finished": 98,
-  "fell": 2,
+  "finished": 100,
+  "fell": 0,
   "of": 100,
-  "seconds": 17.805714285714288
+  "seconds": 17.3246
  },
  "mixed@0.75": {
   "finished": 99,
   "fell": 1,
   "of": 100,
-  "seconds": 17.825050505050505
+  "seconds": 17.486666666666668
  },
  "mixed@1.0": {
-  "finished": 97,
-  "fell": 3,
+  "finished": 90,
+  "fell": 10,
   "of": 100,
-  "seconds": 17.877731958762887
+  "seconds": 17.662222222222223
  }
 }

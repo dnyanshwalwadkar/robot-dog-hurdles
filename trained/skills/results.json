@@ -9,7 +9,7 @@
    "got": [
     0.0,
     0.0,
-    -0.0
+    -0.01
    ],
    "fell": 0
   },
@@ -20,9 +20,9 @@
     0
    ],
    "got": [
-    0.49,
-    0.01,
-    0.01
+    0.5,
+    -0.06,
+    -0.03
    ],
    "fell": 0
   },
@@ -33,8 +33,8 @@
     0
    ],
    "got": [
-    0.97,
-    -0.02,
+    1.02,
+    -0.08,
     0.01
    ],
    "fell": 0
@@ -46,9 +46,9 @@
     0
    ],
    "got": [
-    -0.44,
-    0.02,
-    0.01
+    -0.4,
+    -0.03,
+    0.08
    ],
    "fell": 0
   },
@@ -60,8 +60,8 @@
    ],
    "got": [
     0.01,
-    0.27,
-    -0.02
+    0.19,
+    -0.01
    ],
    "fell": 0
   },
@@ -72,9 +72,9 @@
     1.0
    ],
    "got": [
-    0.02,
-    0.02,
-    1.0
+    0.01,
+    -0.02,
+    0.99
    ],
    "fell": 0
   },
@@ -86,8 +86,8 @@
    ],
    "got": [
     0.59,
-    -0.01,
-    0.78
+    -0.03,
+    0.8
    ],
    "fell": 0
   }
@@ -95,9 +95,9 @@
  "gaps": {
   "20 cm": {
    "new": [
-    82,
-    18,
-    5.2
+    98,
+    2,
+    5.9
    ],
    "old": [
     6,
@@ -107,9 +107,9 @@
   },
   "40 cm": {
    "new": [
-    89,
-    11,
-    5.2
+    100,
+    0,
+    5.8
    ],
    "old": [
     0,
@@ -119,9 +119,9 @@
   },
   "60 cm": {
    "new": [
-    99,
-    1,
-    5.5
+    100,
+    0,
+    6.3
    ],
    "old": [
     0,
@@ -133,7 +133,7 @@
    "new": [
     100,
     0,
-    5.7
+    6.2
    ],
    "old": [
     0,
@@ -145,7 +145,7 @@
    "new": [
     100,
     0,
-    5.9
+    6.3
    ],
    "old": [
     0,
@@ -155,9 +155,9 @@
   },
   "90 cm": {
    "new": [
-    98,
-    2,
-    6.3
+    99,
+    1,
+    6.5
    ],
    "old": [
     0,
@@ -167,9 +167,9 @@
   }
  },
  "run": {
-  "speed": 6.63,
+  "speed": 6.41,
   "fell": 0,
-  "joint_speed_99": 23.4,
+  "joint_speed_99": 24.3,
   "old_speed": 0.7
  },
  "getup": {
@@ -187,7 +187,7 @@
    "new": [
     100,
     0,
-    16.2
+    15.9
    ],
    "old": [
     100,
@@ -199,7 +199,7 @@
    "new": [
     100,
     0,
-    16.1
+    15.9
    ],
    "old": [
     96,
@@ -211,7 +211,7 @@
    "new": [
     98,
     2,
-    16.3
+    16.2
    ],
    "old": [
     0,
@@ -223,7 +223,7 @@
    "new": [
     100,
     0,
-    11.7
+    11.6
    ],
    "old": [
     64,
@@ -245,8 +245,8 @@
   },
   "ice, grip 0.12": {
    "new": [
-    96,
-    4,
+    100,
+    0,
     11.9
    ],
    "old": [
@@ -258,38 +258,38 @@
  },
  "tricks": {
   "stand": {
-   "fell_in_8s": 24,
-   "lean_degrees": 81
+   "fell_in_8s": 3,
+   "lean_degrees": 85
   },
   "spin": {
    "fell_in_8s": 0,
    "turns_per_second": 0.65
   },
   "dance": {
-   "fell_in_8s": 5,
-   "roll_error_deg": 0.9,
-   "pitch_error_deg": 0.5,
-   "height_error_cm": 0.3
+   "fell_in_8s": 0,
+   "roll_error_deg": 1.5,
+   "pitch_error_deg": 1.5,
+   "height_error_cm": 2.6
   }
  },
  "onebrain": {
   "mixed course, 75% height": {
-   "one brain": 94,
+   "one brain": 96,
    "walking brain": 0,
    "jumping brain": 82
   },
   "mixed course, full height": {
-   "one brain": 72,
+   "one brain": 80,
    "walking brain": 0,
    "jumping brain": 46
   },
   "hurdles 16 cm": {
-   "one brain": 84,
+   "one brain": 80,
    "walking brain": 97,
    "jumping brain": 72
   },
   "stairs 13 cm": {
-   "one brain": 84,
+   "one brain": 96,
    "walking brain": 99,
    "jumping brain": 24
   },
@@ -299,12 +299,12 @@
    "jumping brain": 72
   },
   "boxes 40 cm": {
-   "one brain": 96,
+   "one brain": 97,
    "walking brain": 0,
    "jumping brain": 94
   },
   "walls 40 cm": {
-   "one brain": 62,
+   "one brain": 72,
    "walking brain": 0,
    "jumping brain": 87
   }
@@ -313,17 +313,17 @@
   "6 obstacles": {
    "reached": 100,
    "crashed_or_fell": 0,
-   "seconds": 8.5
+   "seconds": 8.3
   },
   "11 obstacles": {
-   "reached": 100,
-   "crashed_or_fell": 0,
-   "seconds": 10.0
-  },
-  "16 obstacles": {
    "reached": 98,
    "crashed_or_fell": 2,
-   "seconds": 11.6
+   "seconds": 9.8
+  },
+  "16 obstacles": {
+   "reached": 97,
+   "crashed_or_fell": 3,
+   "seconds": 11.4
   }
  },
  "crawl": {
@@ -331,7 +331,7 @@
    "new": [
     100,
     0,
-    13.0
+    12.8
    ],
    "old": [
     54,
@@ -343,7 +343,7 @@
    "new": [
     100,
     0,
-    13.2
+    13.0
    ],
    "old": [
     0,
@@ -355,7 +355,7 @@
    "new": [
     100,
     0,
-    13.3
+    13.2
    ],
    "old": [
     0,
@@ -365,8 +365,8 @@
   },
   "24 cm": {
    "new": [
-    99,
-    1,
+    100,
+    0,
     13.5
    ],
    "old": [
@@ -377,9 +377,9 @@
   },
   "22 cm": {
    "new": [
-    23,
-    77,
-    14.5
+    80,
+    20,
+    15.7
    ],
    "old": [
     0,
@@ -391,32 +391,32 @@
  "real": {
   "severity 0.0": {
    "new": {
-    "fell": 0,
-    "speed_error": 0.057
+    "fell": 1,
+    "speed_error": 0.069
    },
    "old": {
     "fell": 1,
-    "speed_error": 0.049
+    "speed_error": 0.061
    }
   },
   "severity 0.5": {
    "new": {
-    "fell": 2,
-    "speed_error": 0.07
+    "fell": 0,
+    "speed_error": 0.084
    },
    "old": {
-    "fell": 3,
-    "speed_error": 0.072
+    "fell": 6,
+    "speed_error": 0.08
    }
   },
   "severity 1.0": {
    "new": {
     "fell": 2,
-    "speed_error": 0.097
+    "speed_error": 0.114
    },
    "old": {
-    "fell": 37,
-    "speed_error": 0.107
+    "fell": 39,
+    "speed_error": 0.125
    }
   }
  },
@@ -432,7 +432,7 @@
    "new": [
     100,
     0,
-    11.8
+    11.9
    ],
    "old": [
     100,
@@ -456,7 +456,7 @@
    "new": [
     100,
     0,
-    11.9
+    11.8
    ],
    "old": [
     100,
@@ -468,7 +468,7 @@
    "new": [
     100,
     0,
-    11.9
+    11.8
    ],
    "old": [
     100,
@@ -478,9 +478,9 @@
   },
   "blocks, 1 kg": {
    "new": [
-    100,
-    0,
-    10.0
+    93,
+    7,
+    10.1
    ],
    "old": [
     100,
@@ -490,9 +490,9 @@
   },
   "blocks, 3 kg": {
    "new": [
-    100,
-    0,
-    10.0
+    97,
+    3,
+    10.1
    ],
    "old": [
     99,
@@ -502,9 +502,9 @@
   },
   "blocks, 5 kg": {
    "new": [
-    100,
-    0,
-    10.1
+    95,
+    5,
+    10.0
    ],
    "old": [
     100,
@@ -514,9 +514,9 @@
   },
   "blocks, 7 kg": {
    "new": [
-    99,
-    1,
-    10.1
+    97,
+    3,
+    9.9
    ],
    "old": [
     96,
@@ -526,9 +526,9 @@
   },
   "hurdles, 1 kg": {
    "new": [
-    99,
-    1,
-    14.5
+    97,
+    3,
+    14.6
    ],
    "old": [
     99,
@@ -540,7 +540,7 @@
    "new": [
     99,
     1,
-    14.5
+    14.6
    ],
    "old": [
     100,
@@ -550,8 +550,8 @@
   },
   "hurdles, 5 kg": {
    "new": [
-    99,
-    1,
+    95,
+    5,
     14.5
    ],
    "old": [
@@ -562,9 +562,9 @@
   },
   "hurdles, 7 kg": {
    "new": [
-    99,
-    1,
-    14.6
+    97,
+    3,
+    14.4
    ],
    "old": [
     98,

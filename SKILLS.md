@@ -10,26 +10,26 @@ Parts 1 and 2 taught the robot dog to walk over obstacles and to jump. Part 3 te
 
 ## Results
 
-All tests use new random situations, usually 100 to 300 runs. "Before" is an older brain on the same test.
+All tests use new random situations, usually 100 to 300 runs. "Before" is an older brain on the same test. "After" is the brain in this repository today, which has also had the push practice from [Part 4](PUSHES.md). The clips and training graphs show the brains as they were before that.
 
 | # | Skill | Test | Before | After |
 |---|---|---|---|---|
-| 1 | Steering | Follow 7 different orders | can't be steered | within 0.06 m/s of the order, no falls |
+| 1 | Steering | Follow 7 different orders | can't be steered | within about 0.1 m/s of the order, no falls |
 | 2 | Gaps | Four 80 cm gaps in a row | 0% | **100%** |
-| | | Four 90 cm gaps, wider than it practised | 0% | 98% |
-| | | Four 20 cm gaps | 6% | 82% |
+| | | Four 90 cm gaps, wider than it practised | 0% | 99% |
+| | | Four 20 cm gaps | 6% | 98% |
 | 3 | Slopes | 28° ramps, up and down | 0% | **98%** |
-| | Ice | Grip 0.12, like wet ice | 1% | **96%** |
-| 4 | Running | Top speed on flat ground | 0.7 m/s | **6.6 m/s**, see the note below |
+| | Ice | Grip 0.12, like wet ice | 1% | **100%** |
+| 4 | Running | Top speed on flat ground | 0.7 m/s | **6.4 m/s**, see the note below |
 | 5 | Getting up | Dropped at random, up to upside down | not tested | **100%**, typically within half a second |
-| 6 | One brain | Hurdles, box, stairs and wall mixed, 75% height | 82% | **94%** |
-| | | The same at full height | 46% | 72% |
-| 7 | Stand on back legs | Stay up for 8 seconds | - | 76% |
+| 6 | One brain | Hurdles, box, stairs and wall mixed, 75% height | 82% | **96%** |
+| | | The same at full height | 46% | 80% |
+| 7 | Stand on back legs | Stay up for 8 seconds | - | 97% |
 | | Spin | Turning on the spot | - | 0.65 turns a second, no falls |
-| | Dance | Sway and bob to a beat | - | within 1° and 1 cm of the moves, 5% fall |
-| 8 | Carrying | 7 kg over low hurdles | 98% | 99%, see the note below |
-| 9 | Crawling | Under 24 cm bars, without touching them | 0% | **99%** |
-| 10 | Finding its way | Reach a target through 16 obstacles | - | **98%** |
+| | Dance | Sway and bob to a beat | - | within 1.5° and 3 cm of the moves, no falls |
+| 8 | Carrying | 7 kg over low hurdles | 98% | 97%, see the note below |
+| 9 | Crawling | Under 24 cm bars, without touching them | 0% | **100%** |
+| 10 | Finding its way | Reach a target through 16 obstacles | - | **97%** |
 | 11 | Camera | 13 cm stairs, using only a depth camera | 0% with the camera covered | **95%** |
 | | | 16 cm hurdles | 0% with the camera covered | 53% |
 | 12 | Ready for reality | Falls in 10 s with noisy senses, late commands and weak motors | 37% fall | **2% fall** |
@@ -59,7 +59,7 @@ Four 80 cm gaps in a row: 100% of runs.
 
 [![3. Slopes](media/clips/slopes.gif)](media/clips/slopes.mp4) [![3. Ice](media/clips/ice.gif)](media/clips/ice.mp4)
 
-28° ramps, up and down: 98%. Very low grip, like wet ice: 96%. Slopes and ice share one brain.
+28° ramps, up and down: 98%. Very low grip, like wet ice: 100%. Slopes and ice share one brain.
 
 ![Training graph](media/training/slopes.png)
 
@@ -67,7 +67,7 @@ Four 80 cm gaps in a row: 100% of runs.
 
 [![4. Running](media/clips/run.gif)](media/clips/run.mp4)
 
-6.6 m/s on flat ground, probably faster than the real robot could manage. Round 2 added a stricter limit on joint speed.
+6.4 m/s on flat ground, probably faster than the real robot could manage. Round 2 added a stricter limit on joint speed.
 
 ![Training graph](media/training/run.png)
 
@@ -83,7 +83,7 @@ Stands up from any position: 100%. The very first attempt, where the robot learn
 
 [![6. One brain](media/clips/onebrain.gif)](media/clips/onebrain.mp4)
 
-Works out by itself when to step and when to jump: 94% on a mixed course at 75% height. Round 2 made it worse overall, so the included brain is from round 1.
+Works out by itself when to step and when to jump: 96% on a mixed course at 75% height. Round 2 made it worse overall, so the included brain is from round 1.
 
 ![Training graph](media/training/onebrain.png)
 
@@ -91,7 +91,7 @@ Works out by itself when to step and when to jump: 94% on a mixed course at 75% 
 
 [![7. Standing tall](media/clips/stand.gif)](media/clips/stand.mp4) [![7. Spinning](media/clips/spin.gif)](media/clips/spin.mp4) [![7. Dancing](media/clips/dance.gif)](media/clips/dance.mp4)
 
-Stays on its back legs for 8 seconds in 76% of runs. 0.65 turns a second, no falls. Sways and bobs to a beat. All three tricks share one brain.
+Stays on its back legs for 8 seconds in 97% of runs. 0.65 turns a second, no falls. Sways and bobs to a beat. All three tricks share one brain.
 
 ![Training graph](media/training/tricks.png)
 
@@ -99,7 +99,7 @@ Stays on its back legs for 8 seconds in 76% of runs. 0.65 turns a second, no fal
 
 [![8. Carrying a load](media/clips/carry.gif)](media/clips/carry.mp4)
 
-7 kg over low hurdles: 99%. In round 1 the hurdle course was too long for its time limit, which is why so few runs finished. An earlier round, spoiled by a physics bug, was overwritten and is not shown.
+7 kg over low hurdles: 97%. In round 1 the hurdle course was too long for its time limit, which is why so few runs finished. An earlier round, spoiled by a physics bug, was overwritten and is not shown.
 
 ![Training graph](media/training/carry.png)
 
@@ -107,7 +107,7 @@ Stays on its back legs for 8 seconds in 76% of runs. 0.65 turns a second, no fal
 
 [![9. Crawling](media/clips/crawl.gif)](media/clips/crawl.mp4)
 
-Under 24 cm bars without touching them: 99%.
+Under 24 cm bars without touching them: 100%.
 
 ![Training graph](media/training/crawl.png)
 
@@ -115,7 +115,7 @@ Under 24 cm bars without touching them: 99%.
 
 [![10. Finding its way](media/clips/findway.gif)](media/clips/findway.mp4)
 
-Reaches the target through 16 obstacles: 98%. This is the navigator brain, which gives orders to the steering brain.
+Reaches the target through 16 obstacles: 97%. This is the navigator brain, which gives orders to the steering brain.
 
 ![Training graph](media/training/findway.png)
 
@@ -151,11 +151,11 @@ Lands facing forward in full Earth gravity: 100%. Shown at half speed. The first
 
 ## What didn't go to plan
 
-- **Carrying needed no special training.** The Part 1 walking brain already carries up to 7 kg almost perfectly. The trained version is no better, only slower.
+- **Carrying needed no special training.** The Part 1 walking brain already carries up to 7 kg almost perfectly. The trained version is no better at that, only slower, though it is now much harder to push over.
 - **Running is probably too fast to be real.** The joints stay under the speed a real motor can reach, but the simulated motors keep full strength at any speed. Real ones don't.
-- **One brain is a compromise.** It handles the mixed course far better than either specialist. On a single obstacle type, the specialist usually wins: 97% against 84% on hurdles, and 87% against 62% on 40 cm walls. A second training round made it worse overall, so this is the first one.
+- **One brain is a compromise.** It handles the mixed course far better than either specialist. On a single obstacle type, the specialist usually wins: 93% against 80% on hurdles, and 96% against 72% on 40 cm walls. A second training round made it worse overall, so this is the first one.
 - **The camera struggles with the tallest hurdles.** Its picture is only 16 by 12 dots, 10 times a second.
-- **Narrow gaps are harder than wide ones.** It practised mostly wide gaps, so 20 cm ones trip it more often.
+- **Narrow gaps are harder than wide ones.** It practised mostly wide gaps, so 20 cm ones tripped it more often: 82%. After the push practice it is 98%.
 - **Getting up failed at first.** The robot learned to lie still. Starting it slightly tilted, and working up to upside down, fixed it.
 - **The backflip took three versions.** The first two landed every time, but twisted to face backwards. Ending every try that tipped sideways gave a clean flip.
 - **Bugs we caught by checking:** a "gap" that was accidentally filled in, two courses too long for their time limit, and a load that the physics flung hundreds of metres. All were fixed, and the affected skills were retested.

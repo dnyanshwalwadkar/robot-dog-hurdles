@@ -36,13 +36,13 @@ def steer(cls=skills.Steer, name="steer", prep=None, n=40):
 
 def gaps():
     f = lambda w: (w - skills.Gaps.MIN) / (skills.Gaps.MAX - skills.Gaps.MIN)
-    return {f"{int(w*100)} cm": dict(new=runs(skill("gaps"), skills.Gaps, level=f(w)), old=runs(brain("trained/jump.zip"), skills.Gaps, 100, level=f(w))) for w in (.2, .4, .6, .7, .8, .9)}
+    return {f"{int(w*100)} cm": dict(new=runs(skill("gaps"), skills.Gaps, level=f(w)), old=runs(brain("trained/before_push/jump.zip"), skills.Gaps, 100, level=f(w))) for w in (.2, .4, .6, .7, .8, .9)}
 
 
 def slopes():
     out = {}
-    for a in (10, 20, 28): out[f"{a} degree ramp"] = dict(new=runs(skill("slopes"), skills.Slopes, level=(a - 5) / 23, kinds=["ramps"]), old=runs(brain("trained/policy.zip"), skills.Slopes, 100, level=(a - 5) / 23, kinds=["ramps"]))
-    for g in (.3, .2, .12): l = np.log(g / .8) / np.log(.12 / .8); out[f"ice, grip {g}"] = dict(new=runs(skill("slopes"), skills.Slopes, level=l, kinds=["ice"]), old=runs(brain("trained/policy.zip"), skills.Slopes, 100, level=l, kinds=["ice"]))
+    for a in (10, 20, 28): out[f"{a} degree ramp"] = dict(new=runs(skill("slopes"), skills.Slopes, level=(a - 5) / 23, kinds=["ramps"]), old=runs(brain("trained/before_push/policy.zip"), skills.Slopes, 100, level=(a - 5) / 23, kinds=["ramps"]))
+    for g in (.3, .2, .12): l = np.log(g / .8) / np.log(.12 / .8); out[f"ice, grip {g}"] = dict(new=runs(skill("slopes"), skills.Slopes, level=l, kinds=["ice"]), old=runs(brain("trained/before_push/policy.zip"), skills.Slopes, 100, level=l, kinds=["ice"]))
     return out
 
 

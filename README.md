@@ -22,12 +22,12 @@ Finished runs out of 100, on random courses the robot had never seen, with rando
 
 | Course | 25% height | 50% | 75% | 100% |
 |---|---|---|---|---|
-| Hurdles (max 16 cm) | 100 | 100 | 100 | 95 |
-| Uneven blocks (max 14 cm) | 100 | 98 | 99 | 99 |
-| Stairs (max 13 cm steps) | 100 | 100 | 100 | 98 |
-| All three in a row | 99 | 98 | 99 | 97 |
+| Hurdles (max 16 cm) | 100 | 99 | 100 | 93 |
+| Uneven blocks (max 14 cm) | 100 | 100 | 97 | 97 |
+| Stairs (max 13 cm steps) | 100 | 99 | 100 | 96 |
+| All three in a row | 99 | 100 | 99 | 90 |
 
-Its limit: at 20 cm hurdles, taller than any it practised on, it finished only 3 of 20 courses.
+This is the brain after [Part 4](PUSHES.md), which traded a little of this for being much harder to push over. Before that, the original finished 95 to 99 in the last column. Its limit: at 20 cm hurdles, taller than any it practised on, it finished only 3 of 20 courses.
 
 ## Part 2: jumping
 
@@ -37,8 +37,8 @@ The same robot, with a second brain that jumps onto boxes and over walls the wal
 
 | Obstacle, up to | Walking brain | Jumping brain |
 |---|---|---|
-| Box 40 cm | 0% | 95% |
-| Wall 40 cm | 0% | 85% |
+| Box 40 cm | 0% | 100% |
+| Wall 40 cm | 0% | 96% |
 
 **[Watch the jumping video](media/jumping.mp4)** · **[Results, conclusions and guide](JUMPING.md)**
 
@@ -59,6 +59,20 @@ Click any clip for the full-size video.
 
 **[Results, graphs, what went wrong, and guide](SKILLS.md)** · **[All clips in one video](media/skills.mp4)** · **[Model weights](MODELS.md)**
 
+## Part 4: hard to knock over
+
+The first brains fell when pushed from the side. After extra practice, 11 of them can take much harder pushes.
+
+[![The old and new brain taking the same pushes](media/pushes.gif)](media/pushes.mp4)
+
+| Pushed at 2.0 m/s, from its worst side | Before | After |
+|---|---|---|
+| Running | 0% still up | 100% |
+| Walking | 26% | 96% |
+| Steering | 43% | 89% |
+
+**[Watch the video](media/pushes.mp4)** · **[Every brain, what it cost, and guide](PUSHES.md)**
+
 ## Drive it yourself
 
 [![The robot dog lab, jumping on the Moon](media/lab.png)](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html)
@@ -70,6 +84,7 @@ The lab runs every trained brain with real physics, live in your browser:
 - **Drive** with the keyboard, build your own obstacle course, or send the robot to a target
 - **20 activities**, most with adjustable difficulty, up to harder than anything it practised
 - **Change the world:** Moon or Mars gravity, extra weight, weak motors, noisy sensors, slippery floors
+- **Push it** from any side, as hard as you like
 - **Run real tests:** compare brains, or test every difficulty and see where each one fails
 - **See how it learned**, with the training graph for every skill
 
@@ -130,6 +145,7 @@ python -m http.server -d docs 8000              # then open http://localhost:800
 | `export_web.py` | Exports a brain to the browser simulator |
 | `jump.py`, `train_jump.py`, `evaluate_jump.py`, `watch_jump.py` | Part 2: the jumping course, training, test and viewer |
 | `skills.py` and the files listed in [SKILLS.md](SKILLS.md) | Part 3: the thirteen new skills |
+| `train_push.py`, `push_test.py`, `watch_push.py`, `plot_push.py` | Part 4: practice against pushes, the test, the video and the graph |
 | `docs/play.html`, `docs/learn.html` | The browser lab, and the look inside the brain |
 | `trained/` | Ready-made brains: untrained, one minute, fully trained, jumping, and the Part 3 skills |
 

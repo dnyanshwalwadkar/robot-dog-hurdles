@@ -9,7 +9,7 @@ def E(): import sys; return sys.modules.get("evaluate_skill") or sys.modules["__
 
 
 def onebrain():
-    e = E(); out = {}; b = {"one brain": e.skill("onebrain"), "walking brain": e.brain("trained/policy.zip"), "jumping brain": e.brain("trained/jump.zip")}
+    e = E(); out = {}; b = {"one brain": e.skill("onebrain"), "walking brain": e.brain("trained/before_push/policy.zip"), "jumping brain": e.brain("trained/before_push/jump.zip")}
     for label, kind, l in (("mixed course, 75% height", "medley", .75), ("mixed course, full height", "medley", 1.), ("hurdles 16 cm", "hurdles", 1.), ("stairs 13 cm", "stairs", 1.), ("blocks 14 cm", "blocks", 1.), ("boxes 40 cm", "boxes", .75), ("walls 40 cm", "walls", 1.)):
         out[label] = {k: e.runs(f, M.OneBrain, 200, level=l, kinds=[kind], secs=30)[0] for k, f in b.items()}
     return out
@@ -41,13 +41,13 @@ def carry():
             s.course = course
         return prep
     for kind in ("flat", "blocks", "hurdles"):
-        for kg in (1, 3, 5, 7): out[f"{kind}, {kg} kg"] = dict(new=e.runs(e.skill("carry"), M.Carry, 150, kinds=[kind], secs=30, prep=weigh(kg)), old=e.runs(e.brain("trained/policy.zip"), M.Carry, 100, kinds=[kind], secs=30, prep=weigh(kg)))
+        for kg in (1, 3, 5, 7): out[f"{kind}, {kg} kg"] = dict(new=e.runs(e.skill("carry"), M.Carry, 150, kinds=[kind], secs=30, prep=weigh(kg)), old=e.runs(e.brain("trained/before_push/policy.zip"), M.Carry, 100, kinds=[kind], secs=30, prep=weigh(kg)))
     return out
 
 
 def crawl():
     e = E(); out = {}
-    for c in (.34, .30, .27, .24, .22): l = (.38 - c) / .14; out[f"{round(c*100)} cm"] = dict(new=e.runs(e.skill("crawl"), M.Crawl, level=l, secs=30), old=e.runs(e.brain("trained/policy.zip"), M.Crawl, 100, level=l, secs=30))
+    for c in (.34, .30, .27, .24, .22): l = (.38 - c) / .14; out[f"{round(c*100)} cm"] = dict(new=e.runs(e.skill("crawl"), M.Crawl, level=l, secs=30), old=e.runs(e.brain("trained/before_push/policy.zip"), M.Crawl, 100, level=l, secs=30))
     return out
 
 

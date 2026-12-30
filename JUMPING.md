@@ -14,21 +14,22 @@ Each course has three obstacles in a row, at random positions, with random shove
 
 | Obstacle, up to | Walking brain (Part 1) | Jumping brain (Part 2) |
 |---|---|---|
-| Box 10 cm | 100% | 97% |
-| Box 20 cm | 85% | 97% |
+| Box 10 cm | 100% | 99% |
+| Box 20 cm | 85% | 96% |
 | Box 30 cm | 0% | 98% |
-| Box 40 cm | 0% | 95% |
-| Box 50 cm | not tested | 75% |
-| Box 60 cm | not tested | 4% |
-| Wall 10 cm | 100% | 98% |
-| Wall 20 cm | 6% | 91% |
-| Wall 30 cm | 0% | 94% |
-| Wall 40 cm | 0% | 85% |
-| Wall 50 cm | not tested | 2% |
+| Box 40 cm | 0% | 100% |
+| Box 50 cm | not tested | 91% |
+| Wall 10 cm | 100% | 97% |
+| Wall 20 cm | 6% | 100% |
+| Wall 30 cm | 0% | 99% |
+| Wall 40 cm | 0% | 96% |
+| Wall 50 cm | not tested | 3% |
+
+These are for the brain after [Part 4](PUSHES.md), whose extra practice also made it a better jumper. The original managed 95% on 40 cm boxes, 75% on 50 cm boxes and 85% on 40 cm walls. The conclusions below were written about the original.
 
 The jumping brain had 400 runs per row and the walking brain 100. Boxes are 1.3 to 1.7 m long, to jump *onto*. Walls are 6 to 12 cm thick, to jump *over*. Obstacles in a run are 93 to 100% of the listed height.
 
-**Is it really a jump?** Yes. The test measures how long nothing touches the ground. Whenever the robot cleared an obstacle, all four feet had been in the air together for at least 0.1 seconds. The average was 0.45 seconds on 40 cm boxes. On tall walls it sometimes pushes off the top with a back foot.
+**Is it really a jump?** Yes. The test measures how long nothing touches the ground. Whenever the robot cleared an obstacle, all four feet had been in the air together for at least 0.1 seconds. The average was 0.37 seconds on 40 cm boxes. On tall walls it sometimes pushes off the top with a back foot.
 
 ## Conclusions
 

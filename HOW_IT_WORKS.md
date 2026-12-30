@@ -18,6 +18,8 @@ The live page shows all of this on a walking robot. You can point at any input, 
 
 This describes the Part 1 walking brain. The later skills use the same 97 inputs plus 8 extra ones.
 
+This guide and the interactive page describe the walking brain as it was first trained. Later it had extra practice against pushes: see [PUSHES.md](PUSHES.md).
+
 ## 1. What goes in: 97 numbers
 
 Fifty times a second, the network reads 97 numbers. Each one belongs to a part of the robot:

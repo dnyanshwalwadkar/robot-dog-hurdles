@@ -1,0 +1,288 @@
+{
+ "walk": {
+  "0.5": {
+   "left": 100,
+   "right": 100,
+   "front": 100,
+   "back": 100
+  },
+  "1.0": {
+   "left": 100,
+   "right": 100,
+   "front": 96,
+   "back": 100
+  },
+  "1.5": {
+   "left": 100,
+   "right": 99,
+   "front": 79,
+   "back": 100
+  },
+  "2.0": {
+   "left": 86,
+   "right": 85,
+   "front": 26,
+   "back": 100
+  }
+ },
+ "jump": {
+  "0.5": {
+   "left": 100,
+   "right": 100,
+   "front": 100,
+   "back": 100
+  },
+  "1.0": {
+   "left": 100,
+   "right": 100,
+   "front": 100,
+   "back": 100
+  },
+  "1.5": {
+   "left": 68,
+   "right": 100,
+   "front": 100,
+   "back": 100
+  },
+  "2.0": {
+   "left": 51,
+   "right": 53,
+   "front": 98,
+   "back": 96
+  }
+ },
+ "steer": {
+  "0.5": {
+   "left": 98,
+   "right": 99,
+   "front": 99,
+   "back": 99
+  },
+  "1.0": {
+   "left": 82,
+   "right": 77,
+   "front": 99,
+   "back": 99
+  },
+  "1.5": {
+   "left": 65,
+   "right": 61,
+   "front": 93,
+   "back": 96
+  },
+  "2.0": {
+   "left": 43,
+   "right": 56,
+   "front": 77,
+   "back": 90
+  }
+ },
+ "real": {
+  "0.5": {
+   "left": 100,
+   "right": 100,
+   "front": 100,
+   "back": 100
+  },
+  "1.0": {
+   "left": 84,
+   "right": 90,
+   "front": 100,
+   "back": 100
+  },
+  "1.5": {
+   "left": 80,
+   "right": 67,
+   "front": 99,
+   "back": 99
+  },
+  "2.0": {
+   "left": 75,
+   "right": 45,
+   "front": 79,
+   "back": 86
+  }
+ },
+ "onebrain": {
+  "0.5": {
+   "left": 100,
+   "right": 100,
+   "front": 100,
+   "back": 100
+  },
+  "1.0": {
+   "left": 100,
+   "right": 100,
+   "front": 100,
+   "back": 100
+  },
+  "1.5": {
+   "left": 100,
+   "right": 100,
+   "front": 100,
+   "back": 100
+  },
+  "2.0": {
+   "left": 92,
+   "right": 71,
+   "front": 100,
+   "back": 100
+  }
+ },
+ "run": {
+  "0.5": {
+   "left": 100,
+   "right": 100,
+   "front": 100,
+   "back": 100
+  },
+  "1.0": {
+   "left": 98,
+   "right": 100,
+   "front": 100,
+   "back": 100
+  },
+  "1.5": {
+   "left": 41,
+   "right": 67,
+   "front": 100,
+   "back": 100
+  },
+  "2.0": {
+   "left": 0,
+   "right": 30,
+   "front": 100,
+   "back": 100
+  }
+ },
+ "crawl": {
+  "0.5": {
+   "left": 100,
+   "right": 100,
+   "front": 100,
+   "back": 100
+  },
+  "1.0": {
+   "left": 100,
+   "right": 100,
+   "front": 100,
+   "back": 100
+  },
+  "1.5": {
+   "left": 94,
+   "right": 96,
+   "front": 98,
+   "back": 91
+  },
+  "2.0": {
+   "left": 88,
+   "right": 54,
+   "front": 54,
+   "back": 36
+  }
+ },
+ "slopes": {
+  "0.5": {
+   "left": 100,
+   "right": 100,
+   "front": 100,
+   "back": 100
+  },
+  "1.0": {
+   "left": 100,
+   "right": 100,
+   "front": 100,
+   "back": 100
+  },
+  "1.5": {
+   "left": 69,
+   "right": 100,
+   "front": 100,
+   "back": 92
+  },
+  "2.0": {
+   "left": 87,
+   "right": 31,
+   "front": 7,
+   "back": 99
+  }
+ },
+ "carry": {
+  "0.5": {
+   "left": 100,
+   "right": 100,
+   "front": 100,
+   "back": 100
+  },
+  "1.0": {
+   "left": 100,
+   "right": 97,
+   "front": 98,
+   "back": 87
+  },
+  "1.5": {
+   "left": 96,
+   "right": 87,
+   "front": 36,
+   "back": 60
+  },
+  "2.0": {
+   "left": 55,
+   "right": 64,
+   "front": 17,
+   "back": 40
+  }
+ },
+ "tricks": {
+  "0.5": {
+   "left": 94,
+   "right": 100,
+   "front": 100,
+   "back": 100
+  },
+  "1.0": {
+   "left": 62,
+   "right": 91,
+   "front": 100,
+   "back": 88
+  },
+  "1.5": {
+   "left": 39,
+   "right": 49,
+   "front": 71,
+   "back": 46
+  },
+  "2.0": {
+   "left": 32,
+   "right": 36,
+   "front": 54,
+   "back": 25
+  }
+ },
+ "gaps": {
+  "0.5": {
+   "left": 96,
+   "right": 99,
+   "front": 96,
+   "back": 95
+  },
+  "1.0": {
+   "left": 81,
+   "right": 75,
+   "front": 79,
+   "back": 73
+  },
+  "1.5": {
+   "left": 37,
+   "right": 46,
+   "front": 64,
+   "back": 36
+  },
+  "2.0": {
+   "left": 7,
+   "right": 15,
+   "front": 43,
+   "back": 13
+  }
+ }
+}

@@ -71,7 +71,7 @@ export const SCENES = {
   dance:   { name: 'Dance', group: 'Tricks', own: 'tricks', brains: ['tricks'], secs: 8, test: 'dance for 8 seconds without falling' },
 };
 export const BRAINS = { walk: 'Walker', jump: 'Jumper', steer: 'Steering', gaps: 'Gap jumper', slopes: 'Slopes and ice', run: 'Runner', getup: 'Getting up', onebrain: 'One brain', tricks: 'Tricks', carry: 'Load carrier', crawl: 'Crawler', real: 'Ready for reality', backflip: 'Backflip', camera: 'Camera walker', navigator: 'Navigator' };
-export const WORLD = { gravity: 9.81, weight: 0, strength: 1, noise: 0, delay: 0, grip: null, shoves: false, cover: false };   // grip null = the course's own floor
+export const WORLD = { gravity: 9.81, weight: 0, strength: 1, noise: 0, delay: 0, grip: null, shoves: false, push: .5, cover: false };   // grip null = the course's own floor
 export const WORST = { ...WORLD, weight: 4, strength: .7, noise: 1, delay: 2, grip: .32 };
 const NOISE = [...Array(3).fill(.2), ...Array(3).fill(.06), ...Array(3).fill(.03), 0, 0, ...Array(12).fill(.02), ...Array(12).fill(.06)];
 const SCAN = []; for (let i = 0; i < 16; i++) for (const y of [-.15, 0, .15]) SCAN.push([-.45 + i * .09, y]);
@@ -160,7 +160,7 @@ export class Lab {
     a = Float64Array.from(a, (v, i) => clamp(v, -5, 5) * (brain === 'getup' ? REACH[i % 3] : 1)); this.queue = [a, this.queue[0], this.queue[1]]; this.act = this.queue[W.delay];
     const u = D.ctrl; for (let i = 0; i < 12; i++) u[i] = HOME[i] + SCALE[i % 3] * this.act[i];
     for (let i = 0; i < 5; i++) this.mj.mj_step(this.model, D);
-    if (W.shoves && this.r() < DT / 4) { D.qvel[0] += this.r.u(-.5, .5); D.qvel[1] += this.r.u(-.5, .5); }
+    if (W.shoves && this.r() < DT / 4) { this.kick(this.r.u(-W.push, W.push), this.r.u(-W.push, W.push)); }
     this.n++; this.clock += DT; this.time += DT; this.turn -= D.qvel[4] * DT; this.pose(); this.judge(sc);
   }
   judge(sc) {
@@ -187,7 +187,8 @@ export class Lab {
   }
   do(trick) { if (this.trick === 'stand' && !trick) trick = 'getup'; this.trick = trick; this.clock = this.clock0 = 0; this.time = 0; this.turn = 0; this.steady = 0; }
   tip() { this.data.qvel[3] += (Math.random() < .5 ? -1 : 1) * 9; this.data.qvel[2] += 1.5; }
-  shove(x, y) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); this.data.qvel[0] += c * x - s * y; this.data.qvel[1] += s * x + c * y; }
+  kick(vx, vy) { const v = this.data.qvel; v[0] += vx; v[1] += vy; if (this.S.load) { v[18] += vx; v[19] += vy; } }                // a push adds speed to the whole body
+  shove(x, y) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); this.kick(c * x - s * y, s * x + c * y); }
 }
 
 // one hidden run, as fast as the computer allows. Same rules as the Python tests, random shoves included.

@@ -110,9 +110,7 @@ class DogEnv(VecEnv):
         self.state = st[:, -1].copy()
         self.steps += 1
         rew, fell, terms = self._reward(sens[:, -1])
-        if self.noise:                                   # random shoves make it robust
-            k = self.rng.random(self.num_envs) < CTRL_DT / 4
-            self.qvel[k, :2] += self.rng.uniform(-.5, .5, (k.sum(), 2))
+        self._shove()
         self.ret += rew
         won = self.qpos[:, 0] > self.finish
         timeout = self.steps >= self.max_steps
@@ -131,6 +129,12 @@ class DogEnv(VecEnv):
             self._reset_one(i)
         if done.any(): obs = self._obs()
         return obs, rew.astype(np.float32), done, infos
+
+    def _shove(self):
+        """Random shoves make it robust. push_test.py and train_push.py replace this with stronger ones."""
+        if self.noise:
+            k = self.rng.random(self.num_envs) < CTRL_DT / 4
+            self.qvel[k, :2] += self.rng.uniform(-.5, .5, (k.sum(), 2))
 
     def _reward(self, s):
         """What we WANT, written as numbers. Changing this changes how the robot walks."""

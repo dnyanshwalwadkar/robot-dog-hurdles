@@ -32,7 +32,7 @@ section{padding:34px 32px;border-bottom:1px solid var(--line)}a{color:#1757ac}
 #bars{width:100%;height:150px;display:block;cursor:crosshair;touch-action:pan-y}#one{min-height:52px;font-weight:600}
 </style>
 <section><h1>Inside the robot dog's brain</h1><p style="margin-top:14px">The robot on this page is walking right now, with real physics and a trained neural network. Fifty times a second, 97 numbers go in and 12 come out. This page shows where each number comes from, what happens to it, and how the network learned what to do.</p>
-<p class="dim">This is the Part 1 walking brain. The later skills use the same 97 inputs plus 8 extra ones.</p></section>
+<p class="dim">This is the Part 1 walking brain as it was first trained, before the extra practice against pushes. The later skills use the same 97 inputs plus 8 extra ones.</p></section>
 <section id="s1"><h2>What goes in: 97 numbers</h2><p>Pick a sense to light it up on the robot.</p><div id="groups"></div><div id="why"></div>
 <h3>All 97, live</h3><p class="dim">Each bar is one input. Up is positive, down is negative. Point at a bar, or tap it, to find it on the robot.</p><canvas id="bars" aria-label="Live values of all 97 inputs"></canvas><div id="one" role="status"></div></section>
 <style>.ab{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 48px;gap:10px;align-items:center;padding:4px 0}.ab div{height:16px;background:#eee;border-radius:4px;overflow:hidden}.ab div i{display:block;height:100%}.ab b{text-align:right}</style>
@@ -80,7 +80,7 @@ $('hyp').innerHTML=[['Decisions per round','256 robots × 24 steps = 6,144'],['R
 $('oth').innerHTML=[['Jumping','No extra inputs. Points for height and air time near an obstacle'],['Steering','Extra inputs: the forward, sideways and turning speed you ask for'],['Crawling','Extra inputs: distance to the next bar, its height, and where it ends'],['Backflip','Extra inputs: a timer and how far it has turned. Practice began in weak gravity'],['Finding its way','A second small network sees 24 laser distances and gives the steering brain its orders'],['Camera','Loses the 48 ground heights and gets a 16 × 12 depth picture and a memory. Learned by copying this walker'],['Ready for reality','Same inputs as steering, but noisy, late and different for every robot']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
 
 (async()=>{try{
-const T=await import('./three.module.js'),L=await import('./lab-sim.js'),S=await import('./learn-sim.js'),{GROUPS,REWARDS,groupOf,joints}=S,{default:load}=await import('./mujoco.js'),{default:mesh}=await import('./dog-mesh.js'),{default:walk}=await import('./brains/walk.js');
+const T=await import('./three.module.js'),L=await import('./lab-sim.js'),S=await import('./learn-sim.js'),{GROUPS,REWARDS,groupOf,joints}=S,{default:load}=await import('./mujoco.js'),{default:mesh}=await import('./dog-mesh.js'),{default:walk}=await import('./brains/walk-original.js');
 const get=async(u,t='json')=>{const r=await fetch(u);if(!r.ok)throw Error(u+' '+r.status);return r[t]()};
 const [wasm,xml,xml2,parts,hist,abl,raw,minute]=await Promise.all([get('mujoco.wasm','arrayBuffer'),get('robot.xml','text'),get('robot-load.xml','text'),get('dog.json'),get('training.json'),get('senses.json'),get('brain-untrained.json'),get('brain-minute.json')]);
 const nets={full:L.unpack(walk),minute:{kind:'mlp',layers:minute},raw:{kind:'mlp',layers:raw}},brains={walk:nets.full},mj=await load({wasmBinary:new Uint8Array(wasm)}),lab=new S.Study(mj,xml,xml2,brains);

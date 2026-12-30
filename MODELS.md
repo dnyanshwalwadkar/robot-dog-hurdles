@@ -22,6 +22,8 @@ Every trained brain is in this repository as an ordinary file. Cloning the proje
 | [`trained/skills/navigator.zip`](trained/skills/navigator.zip) | Navigator | Skill 10, together with Steering | 33 → 128 → 128 → 3 | 0.6 MB |
 | [`trained/skills/camera.pt`](trained/skills/camera.pt) | Camera walker | Skill 11 | 192 pixels + 49 senses, GRU memory of 192 → 12 | 1.0 MB |
 
+The walker, the jumper and nine of the Part 3 brains had extra practice against pushes in [Part 4](PUSHES.md). Their originals are in [`trained/before_push/`](trained/before_push).
+
 The `.zip` files are Stable-Baselines3 PPO models. They also hold the training state, so you can continue training from them. The `.pt` file is a PyTorch state dictionary.
 
 The browser lab uses its own copies in [`docs/brains/`](docs/brains), with the same weights in a format JavaScript can read. After retraining, `python export_skills.py` refreshes them.
@@ -48,6 +50,6 @@ The 97 basic senses are described in [GUIDE.md](GUIDE.md). Part 3 brains get 8 m
 |---|---|
 | Logs, one CSV per skill | [`trained/logs/`](trained/logs) |
 | Graphs | [`media/training/`](media/training), drawn by `plot_training.py` |
-| Test results | [`trained/skills/results.json`](trained/skills/results.json), `trained/jump_eval.json`, `trained/policy_eval.json` |
+| Test results | [`trained/skills/results.json`](trained/skills/results.json), `trained/jump_eval.json`, `trained/policy_eval.json`, `trained/push_after.json` |
 
-Only the final brains are kept, not every checkpoint along the way.
+Apart from the originals in `trained/before_push/`, only the final brains are kept, not every checkpoint along the way.
