@@ -1,4 +1,5 @@
 // The robot dog lab: every brain, course and test, with real MuJoCo physics. No drawing here, so it also runs in Node.
+import { Slam, RAYS as BEAMS, RANGE } from './slam.js';
 const HOME = [0, .9, -1.8, 0, .9, -1.8, 0, .9, -1.8, 0, .9, -1.8], SCALE = [.2, .45, .45], REACH = [3, 1.5, 1.5];
 export const DT = .02, LANE = .75, PLATFORM = .6;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), PI = Math.PI;
@@ -84,6 +85,7 @@ export const SCENES = {
   build:   { name: 'Build a course', group: 'Play', own: 'onebrain', brains: ['onebrain', 'walk', 'jump'], secs: 60 },
   mixed:   { name: 'Mixed course', short: 'Mixed course', group: 'Play', own: 'onebrain', brains: ['onebrain', 'jump', 'walk'], secs: 30, make: medley, dial: { name: 'Difficulty', min: .1, max: 1, top: 1.3, step: .05, at: .75, show: pc } },
   findway: { name: 'Solve a maze', short: 'Maze', group: 'Play', own: 'steer', brains: ['steer', 'real'], secs: 90, dial: { name: 'Maze size', min: 2, max: 6, top: 7, step: 1, at: 5, show: v => `${v} × ${v - 1} rooms` }, test: 'reach the target inside the maze' },
+  slam:    { name: 'Map a maze (SLAM)', short: 'Map it', group: 'Play', own: 'steer', brains: ['steer', 'real'], secs: 300, dial: { name: 'Maze size', min: 2, max: 7, top: 7, step: 1, at: 5, show: v => `${v} × ${v - 1} rooms` }, test: 'map the whole maze, then walk to the target' },
   field:   { name: 'Cross an obstacle field', short: 'Field', group: 'Play', own: 'steer', brains: ['steer', 'real'], secs: 90, dial: { name: 'Obstacles', min: 0, max: 16, top: 22, step: 1, at: 12, show: v => `${v}` }, test: 'reach the target through the obstacles' },
   hurdles: { name: 'Hurdles', group: 'Walk', own: 'walk', brains: ['walk', 'onebrain', 'jump', 'camera'], secs: 30, make: repeat(6, 'hurdle'), dial: { name: 'Hurdle height', min: .02, max: .16, top: .26, step: .01, at: .14, show: cm } },
   blocks:  { name: 'Uneven blocks', short: 'Blocks', group: 'Walk', own: 'walk', brains: ['walk', 'onebrain', 'jump', 'camera'], secs: 30, make: repeat(2, 'blocks'), dial: { name: 'Block height', min: .02, max: .14, top: .24, step: .01, at: .12, show: cm } },
@@ -116,8 +118,12 @@ export class Lab {
   // set: {scene, brain, dial, ground, pieces, world}
   start(set, seed) {
     const S = SCENES[set.scene], r = this.r = rng(seed), W = this.world = { ...WORLD, ...set.world }, o = [], d = S.dial ? set.dial ?? S.dial.at : 0; this.set = set; this.S = S; this.d = d;
-    this.goal = null; let finish = 1e9;
+    this.goal = null; this.slam = null; let finish = 1e9;
     if (set.scene === 'build') { let x = r.u(1.2, 1.5); for (const p of set.pieces || []) x = PIECES[p.k](r, x, p.h, o); finish = (set.pieces || []).length ? x - .3 : 4; }
+    else if (set.scene === 'slam') {                                       // the same mazes, with a small closed room to start in
+      this.goal = maze(r, d, o); o.push(box(.1, ROOM / 2, .8 + WALL, WALL, .45, 'pillar'), box(.1, -ROOM / 2, .8 + WALL, WALL, .45, 'pillar'), box(-.7, 0, WALL, ROOM / 2 + WALL, .45, 'pillar')); this.trail = [[0, 0]];
+      this.slam = new Slam(set.memory?.map); this.drift = [r.u(-.06, .06), r.u(-.06, .06), r.u(-.01, .01)];   // this run's odometry errors: speed 6% off, turning 0.01 rad/s off
+    }
     else if (set.scene === 'findway' || set.scene === 'field') { this.goal = (set.scene === 'field' ? field : maze)(r, d, o); this.crumbs = new Crumbs(); this.trail = [[0, 0]]; }
     else if (set.scene === 'ice') { o.push(box(4.2, 0, 3.4, LANE, .004, 'ice')); finish = 7; }
     else if (S.make) finish = S.make(r, d, o, set);
@@ -141,9 +147,9 @@ export class Lab {
     if (S.load) [-.01, y, z0 + .145, ...quat].forEach((v, i) => q[19 + i] = v);
     this.mj.mj_forward(m, D);
     this.act = new Float64Array(12); this.queue = [new Float64Array(12), new Float64Array(12), new Float64Array(12)]; this.bias = NOISE.map(s => s * W.noise * r.n() * .7);
-    this.clock0 = set.scene === 'flip' ? 0 : r.u(0, .5); this.clock = 0; this.time = 0; this.turn = 0; this.steady = 0; this.next = 0; this.state = 'running'; this.why = ''; this.air = this.bestAir = 0; this.topSpeed = 0; this.h = new Float64Array(192); this.n = 0; this.last = [0, 0, 0];
+    this.clock0 = set.scene === 'flip' ? 0 : r.u(0, .5); this.clock = 0; this.time = 0; this.turn = 0; this.steady = 0; this.next = 0; this.mapped = null; this.want = null; this.state = 'running'; this.why = ''; this.air = this.bestAir = 0; this.topSpeed = 0; this.h = new Float64Array(192); this.n = 0; this.last = [0, 0, 0];
     this.now = [0, 0, 0]; this.command = [0, 0, 0]; this.trick = { flip: 'flip', stand: 'stand', spin: 'spin', dance: 'dance', getup: 'getup' }[set.scene] || null;
-    this.brain = set.brain || S.own; this.pose();
+    this.brain = set.brain || S.own; this.pose(); if (this.slam) this.origin = set.memory?.origin || [q[0], q[1], this.yaw];
   }
   pose() { const q = this.data.qpos, [w, x, y, z] = [q[3], q[4], q[5], q[6]]; this.R = [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), 2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x), 2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]; this.up = this.R[8]; this.yaw = Math.atan2(this.R[3], this.R[0]); }
 
@@ -172,10 +178,20 @@ export class Lab {
       for (const b of near) { let a = -1e9, z = 1e9; const lo = [b.x - b.hx, b.y - b.hy, -1], hi = [b.x + b.hx, b.y + b.hy, b.h]; for (let i = 0; i < 3; i++) { const p = (lo[i] - o[i]) / d[i], n = (hi[i] - o[i]) / d[i]; a = Math.max(a, Math.min(p, n)); z = Math.min(z, Math.max(p, n)); } if (z > a && z > 0) t = Math.min(t, Math.max(a, 0)); }
       return clamp(t, 0, 2) / 2; });
   }
+  // --- mapping. The laser and the odometry are worked out from the physics and made imperfect. The map code gets nothing else
+  beams() { const q = this.data.qpos, out = []; for (let k = 0; k < BEAMS; k++) { const a = this.yaw - PI + 2 * PI * k / BEAMS, dx = Math.cos(a) || 1e-9, dy = Math.sin(a) || 1e-9; let t = RANGE; for (const b of this.boxes) { const x1 = (b.x - b.hx - q[0]) / dx, x2 = (b.x + b.hx - q[0]) / dx, y1 = (b.y - b.hy - q[1]) / dy, y2 = (b.y + b.hy - q[1]) / dy, n = Math.max(Math.min(x1, x2), Math.min(y1, y2)), f = Math.min(Math.max(x1, x2), Math.max(y1, y2)); if (n > 0 && f > n && n < t) t = n; } out.push(t < RANGE ? Math.max(.05, t + .015 * this.r.n()) : RANGE); } return this.hits = out; }
+  toMap([x, y]) { const [a, b, t] = this.origin, c = Math.cos(t), s = Math.sin(t); return [c * (x - a) + s * (y - b), -s * (x - a) + c * (y - b)]; }
+  error(p) { const q = this.toMap(this.data.qpos); return Math.hypot(p[0] - q[0], p[1] - q[1]); }   // how far a position on the map is from the truth, in metres. For showing and testing only
+  mapping() {
+    const S = this.slam, v = this.speed(), n = () => .05 * this.r.n(); S.odometry(v[0] * (1 + this.drift[0]) + n(), v[1] * (1 + this.drift[1]) + n(), v[2] + this.drift[2] + n(), DT);
+    if (this.want) { const k = [.05, .03, .1]; for (let i = 0; i < 3; i++) this.now[i] += clamp(this.want[i] - this.now[i], -k[i], k[i]); }
+    if (this.n % 10) return; S.scan(this.beams()); this.want = S.decide(this.toMap(this.goal)); if (S.mode === 'go' && this.mapped == null) this.mapped = this.time;
+    const q = this.data.qpos, old = this.trail[this.trail.length - 1]; if (Math.hypot(q[0] - old[0], q[1] - old[1]) > .25) this.trail.push([q[0], q[1]]);
+  }
   look() {                                                                 // the navigator's laser scanner: 24 directions, 3 m
     const q = this.data.qpos, out = []; for (let k = 0; k < 24; k++) { const a = this.yaw - PI + 2 * PI * k / 24, d = [Math.cos(a), Math.sin(a)].map(v => Math.abs(v) < 1e-6 ? 1e-6 : v); let t = 3; for (const b of this.boxes) { const x1 = (b.x - b.hx - q[0]) / d[0], x2 = (b.x + b.hx - q[0]) / d[0], y1 = (b.y - b.hy - q[1]) / d[1], y2 = (b.y + b.hy - q[1]) / d[1], n = Math.max(Math.min(x1, x2), Math.min(y1, y2)), f = Math.min(Math.max(x1, x2), Math.max(y1, y2)); if (f > Math.max(n, 0)) t = Math.min(t, Math.max(n, 0)); } out.push(t); } return this.laser = out;
   }
-  newGoal(g) { this.goal = g; this.crumbs = new Crumbs(); const q = this.data.qpos; this.trail = [[q[0], q[1]]]; }
+  newGoal(g) { this.goal = g; if (this.slam) this.slam.k = 0; this.crumbs = new Crumbs(); const q = this.data.qpos; this.trail = [[q[0], q[1]]]; }
   speed() { const v = this.data.qvel, c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [c * v[0] + s * v[1], -s * v[0] + c * v[1], v[5]]; }
   navigate() {
     const q = this.data.qpos, g = [this.goal[0] - q[0], this.goal[1] - q[1]], D = Math.hypot(...g), a = Math.atan2(g[1], g[0]) - this.yaw, far = this.look(), old = this.trail[this.trail.length - 1];
@@ -188,7 +204,7 @@ export class Lab {
     if (this.state !== 'running') { const u = D.ctrl; for (let i = 0; i < 12; i++) u[i] = HOME[i]; for (let i = 0; i < 5; i++) this.mj.mj_step(this.model, D); this.pose(); return; }
     const brain = t ? { flip: 'backflip', getup: 'getup' }[t] || 'tricks' : this.brain, hz = brain === 'tricks' ? 1 : brain === 'run' ? 3 : 2;
     if (sc === 'drive') { if (this.auto && this.n % 100 === 0) this.command = this.r() < .15 ? [0, 0, 0] : [this.r.u(-.6, 1), this.r.u(-.4, .4), this.r.u(-1.2, 1.2)]; const k = [.05, .03, .08]; for (let i = 0; i < 3; i++) this.now[i] += clamp(this.command[i] - this.now[i], -k[i], k[i]); }
-    if (this.goal && this.n % 10 === 0) this.navigate();
+    if (this.slam) this.mapping(); else if (this.goal && this.n % 10 === 0) this.navigate();
     const flat = sc === 'drive' || !!this.goal, o = this.senses(!['steer', 'real', 'tricks', 'getup', 'backflip'].includes(brain), flat ? [] : this.boxes, hz); let a;
     if (brain === 'camera') { if (this.n % 5 === 0) this.photo();[a, this.h] = thinkCamera(this.brains.camera, o.slice(0, 49), this.pic, this.h); } else a = think(this.brains[brain], brain === 'walk' || brain === 'jump' ? o : o.concat(this.extras(brain)));
     a = Float64Array.from(a, (v, i) => clamp(v, -5, 5) * (brain === 'getup' ? REACH[i % 3] : 1)); this.queue = [a, this.queue[0], this.queue[1]]; this.act = this.queue[W.delay];
@@ -209,7 +225,7 @@ export class Lab {
     if (sc === 'gaps' && z < PLATFORM + .1) return end('fell', 'Fell into the gap');
     if (sc === 'crawl' && this.bars[this.next] && q[0] > this.bars[this.next].b + .42) this.next++;
     if (this.S.load) { const R = this.R, d = [q[19] - q[0], q[20] - q[1], q[21] - q[2]], l = [0, 1, 2].map(i => R[i] * d[0] + R[3 + i] * d[1] + R[6 + i] * d[2]); if (l[2] < .1 || Math.abs(l[0] + .01) > .13 || Math.abs(l[1]) > .1) return end('fell', 'Dropped the load'); }
-    if (this.goal && Math.hypot(this.goal[0] - q[0], this.goal[1] - q[1]) < .45) return end('finished', 'Reached the target');
+    if (this.goal && this.slam?.mode !== 'map' && Math.hypot(this.goal[0] - q[0], this.goal[1] - q[1]) < .45) return end('finished', 'Reached the target');
     if (q[0] > this.finish) return end('finished', 'Finished');
     if (this.time > this.S.secs) ['run', 'stand', 'spin', 'dance'].includes(sc) ? end('finished', sc === 'run' ? `Top speed ${this.topSpeed.toFixed(1)} m/s` : 'Done') : end('stuck', 'Ran out of time');
   }

@@ -66,7 +66,7 @@ class Show:
         p = self.d.qpos[:2].copy()
         if not self.trail or np.hypot(*(p - self.trail[-1])) > .2: self.trail.append(p)
         for q in self.trail[-(scene.maxgeom - scene.ngeom):]:
-            mujoco.mjv_initGeom(scene.geoms[scene.ngeom], mujoco.mjtGeom.mjGEOM_CYLINDER, np.array([.045, .045, .004]), np.array([*q, .008]), np.eye(3).ravel(), np.array([.96, .45, .19, 1], np.float32)); scene.ngeom += 1
+            mujoco.mjv_initGeom(scene.geoms[scene.ngeom], mujoco.mjtGeom.mjGEOM_CYLINDER, np.array([.045, .004, 0]), np.array([*q, .008]), np.eye(3).ravel(), np.array([.96, .45, .19, 1], np.float32)); scene.ngeom += 1
     def frames(self, seconds=None, size=(1280, 720), after=.6):
         r = mujoco.Renderer(self.vis, size[1], size[0]); c = mujoco.MjvCamera(); left = None
         while self.k * .02 < (seconds or self.seconds) and left != 0:

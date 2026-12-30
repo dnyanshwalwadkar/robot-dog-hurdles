@@ -73,6 +73,16 @@ The first brains fell when pushed from the side. After extra practice, 11 of the
 
 **[Watch the video](media/pushes.mp4)** · **[Every brain, what it cost, and guide](PUSHES.md)**
 
+## Part 5: mapping a maze with SLAM
+
+Without being told its position, the robot explores an unknown maze, draws a map of it, and remembers it. The second time, it walks straight to the target.
+
+[![The robot next to the map it is drawing](media/slam.gif)](media/slam.mp4)
+
+It mapped and solved all 150 test mazes, then solved all 150 again from memory in less than half the time on the bigger ones.
+
+**[Watch the video](media/slam.mp4)** · **[How it works, results and guide](SLAM.md)**
+
 ## Drive it yourself
 
 [![The robot dog lab, jumping on the Moon](media/lab.png)](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html)
@@ -81,8 +91,8 @@ The first brains fell when pushed from the side. After extra practice, 11 of the
 
 The lab runs every trained brain with real physics, live in your browser:
 
-- **Drive** with the keyboard, build your own obstacle course, or watch it solve a new maze
-- **21 activities**, most with adjustable difficulty, up to harder than anything it practised
+- **Drive** with the keyboard, build your own obstacle course, or watch it solve or map a new maze
+- **22 activities**, most with adjustable difficulty, up to harder than anything it practised
 - **Change the world:** Moon or Mars gravity, extra weight, weak motors, noisy sensors, slippery floors
 - **Push it** from any side, as hard as you like
 - **Run real tests:** compare brains, or test every difficulty and see where each one fails
@@ -146,6 +156,7 @@ python -m http.server -d docs 8000              # then open http://localhost:800
 | `jump.py`, `train_jump.py`, `evaluate_jump.py`, `watch_jump.py` | Part 2: the jumping course, training, test and viewer |
 | `skills.py` and the files listed in [SKILLS.md](SKILLS.md) | Part 3: the thirteen new skills |
 | `train_push.py`, `push_test.py`, `watch_push.py`, `plot_push.py` | Part 4: practice against pushes, the test, the video and the graph |
+| `slam.py`, `watch_slam.py`, `docs/slam.js` | Part 5: mapping, planning, the test and the video |
 | `docs/play.html`, `docs/learn.html` | The browser lab, and the look inside the brain |
 | `trained/` | Ready-made brains: untrained, one minute, fully trained, jumping, and the Part 3 skills |
 
