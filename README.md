@@ -40,13 +40,38 @@ python watch_jump.py --course boxes --height 0.4
 
 ## Part 3: thirteen new skills
 
-Steering, 80 cm gaps, 28° ramps, ice, running, getting up, tricks, carrying, crawling, finding its own way, seeing with a camera, coping with messy conditions, and a backflip.
+Click any clip for the full-size video.
 
-[![Clips of the new skills](media/skills.gif)](media/skills.mp4)
+| | | | |
+|---|---|---|---|
+| [![1. Steering](media/clips/steer.gif)](media/clips/steer.mp4)<br>**1. Steering** | [![2. Jumping gaps](media/clips/gaps.gif)](media/clips/gaps.mp4)<br>**2. Jumping gaps** | [![3. Slopes](media/clips/slopes.gif)](media/clips/slopes.mp4)<br>**3. Slopes** | [![3. Ice](media/clips/ice.gif)](media/clips/ice.mp4)<br>**3. Ice** |
+| [![4. Running](media/clips/run.gif)](media/clips/run.mp4)<br>**4. Running** | [![5. Getting up](media/clips/getup.gif)](media/clips/getup.mp4)<br>**5. Getting up** | [![6. One brain](media/clips/onebrain.gif)](media/clips/onebrain.mp4)<br>**6. One brain** | [![7. Standing tall](media/clips/stand.gif)](media/clips/stand.mp4)<br>**7. Standing tall** |
+| [![7. Spinning](media/clips/spin.gif)](media/clips/spin.mp4)<br>**7. Spinning** | [![7. Dancing](media/clips/dance.gif)](media/clips/dance.mp4)<br>**7. Dancing** | [![8. Carrying a load](media/clips/carry.gif)](media/clips/carry.mp4)<br>**8. Carrying a load** | [![9. Crawling](media/clips/crawl.gif)](media/clips/crawl.mp4)<br>**9. Crawling** |
+| [![10. Finding its way](media/clips/findway.gif)](media/clips/findway.mp4)<br>**10. Finding its way** | [![11. Walking by camera](media/clips/camera.gif)](media/clips/camera.mp4)<br>**11. Walking by camera** | [![12. Ready for reality](media/clips/real.gif)](media/clips/real.mp4)<br>**12. Ready for reality** | [![13. Backflip](media/clips/backflip.gif)](media/clips/backflip.mp4)<br>**13. Backflip** |
 
-**[Watch the video](media/skills.mp4)** · **[Results, what went wrong, and guide](SKILLS.md)**
+**[Results, graphs, what went wrong, and guide](SKILLS.md)** · **[All clips in one video](media/skills.mp4)** · **[Model weights](MODELS.md)**
 
-**Drive it yourself:** run `python -m http.server -d docs 8000`, then open <http://localhost:8000/play.html>.
+## Drive it yourself
+
+![The robot dog lab, jumping on the Moon](media/lab.png)
+
+The lab runs every trained brain with real physics, live in your browser:
+
+- **Drive** with the keyboard, build your own obstacle course, or send the robot to a target
+- **20 activities**, most with adjustable difficulty, up to harder than anything it practised
+- **Change the world:** Moon or Mars gravity, extra weight, weak motors, noisy sensors, slippery floors
+- **Run real tests:** compare brains, or test every difficulty and see where each one fails
+- **See how it learned**, with the training graph for every skill
+
+```bash
+python -m http.server -d docs 8000      # then open http://localhost:8000/play.html
+```
+
+## How it learned
+
+![Training progress for every skill](media/training/overview.png)
+
+These are drawn from the real training logs in [`trained/logs/`](trained/logs), including rounds that failed. (Two early failures were overwritten; [SKILLS.md](SKILLS.md) says which.) Difficulty rises as the robot succeeds. A robot that masters 100% goes back to a random easier level, so the average settles around 80 to 90%.
 
 ## Quick start
 
@@ -85,6 +110,7 @@ python -m http.server -d docs 8000              # then open http://localhost:800
 | `export_web.py` | Exports a brain to the browser simulator |
 | `jump.py`, `train_jump.py`, `evaluate_jump.py`, `watch_jump.py` | Part 2: the jumping course, training, test and viewer |
 | `skills.py` and the files listed in [SKILLS.md](SKILLS.md) | Part 3: the thirteen new skills |
+| `docs/play.html` | The browser lab |
 | `trained/` | Ready-made brains: untrained, one minute, fully trained, jumping, and the Part 3 skills |
 
 ## Limits

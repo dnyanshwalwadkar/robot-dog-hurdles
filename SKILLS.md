@@ -6,7 +6,7 @@ Parts 1 and 2 taught the robot dog to walk over obstacles and to jump. Part 3 te
 
 **[Watch the video](media/skills.mp4)** · [Part 1](README.md) · [Part 2](JUMPING.md)
 
-**Drive it yourself:** run `python -m http.server -d docs 8000` and open <http://localhost:8000/play.html>. Use the arrow keys to steer, and the buttons for tricks.
+**Drive it yourself:** run `python -m http.server -d docs 8000` and open <http://localhost:8000/play.html>. Every skill below is in there, with adjustable difficulty and a test bench.
 
 ## Results
 
@@ -36,6 +36,118 @@ All tests use new random situations, usually 100 to 300 runs. "Before" is an old
 | 13 | Backflip | Land facing forward, full Earth gravity | - | **100%** |
 
 The full numbers are in [`trained/skills/results.json`](trained/skills/results.json).
+
+## Each skill, with its clip and training graph
+
+### 1. Steering
+
+[![1. Steering](media/clips/steer.gif)](media/clips/steer.mp4)
+
+Follows orders to walk, back up, sidestep and turn.
+
+![Training graph](media/training/steer.png)
+
+### 2. Jumping gaps
+
+[![2. Jumping gaps](media/clips/gaps.gif)](media/clips/gaps.mp4)
+
+Four 80 cm gaps in a row: 100% of runs.
+
+![Training graph](media/training/gaps.png)
+
+### 3. Slopes / ice
+
+[![3. Slopes](media/clips/slopes.gif)](media/clips/slopes.mp4) [![3. Ice](media/clips/ice.gif)](media/clips/ice.mp4)
+
+28° ramps, up and down: 98%. Very low grip, like wet ice: 96%. Slopes and ice share one brain.
+
+![Training graph](media/training/slopes.png)
+
+### 4. Running
+
+[![4. Running](media/clips/run.gif)](media/clips/run.mp4)
+
+6.6 m/s on flat ground, probably faster than the real robot could manage. Round 2 added a stricter limit on joint speed.
+
+![Training graph](media/training/run.png)
+
+### 5. Getting up
+
+[![5. Getting up](media/clips/getup.gif)](media/clips/getup.mp4)
+
+Stands up from any position: 100%. The very first attempt, where the robot learned to lie still, is not in this graph: its log was overwritten by the redesigned round.
+
+![Training graph](media/training/getup.png)
+
+### 6. One brain
+
+[![6. One brain](media/clips/onebrain.gif)](media/clips/onebrain.mp4)
+
+Works out by itself when to step and when to jump: 94% on a mixed course at 75% height. Round 2 made it worse overall, so the included brain is from round 1.
+
+![Training graph](media/training/onebrain.png)
+
+### 7. Standing tall / spinning / dancing
+
+[![7. Standing tall](media/clips/stand.gif)](media/clips/stand.mp4) [![7. Spinning](media/clips/spin.gif)](media/clips/spin.mp4) [![7. Dancing](media/clips/dance.gif)](media/clips/dance.mp4)
+
+Stays on its back legs for 8 seconds in 76% of runs. 0.65 turns a second, no falls. Sways and bobs to a beat. All three tricks share one brain.
+
+![Training graph](media/training/tricks.png)
+
+### 8. Carrying a load
+
+[![8. Carrying a load](media/clips/carry.gif)](media/clips/carry.mp4)
+
+7 kg over low hurdles: 99%. In round 1 the hurdle course was too long for its time limit, which is why so few runs finished. An earlier round, spoiled by a physics bug, was overwritten and is not shown.
+
+![Training graph](media/training/carry.png)
+
+### 9. Crawling
+
+[![9. Crawling](media/clips/crawl.gif)](media/clips/crawl.mp4)
+
+Under 24 cm bars without touching them: 99%.
+
+![Training graph](media/training/crawl.png)
+
+### 10. Finding its way
+
+[![10. Finding its way](media/clips/findway.gif)](media/clips/findway.mp4)
+
+Reaches the target through 16 obstacles: 98%. This is the navigator brain, which gives orders to the steering brain.
+
+![Training graph](media/training/findway.png)
+
+### 11. Walking by camera
+
+[![11. Walking by camera](media/clips/camera.gif)](media/clips/camera.mp4)
+
+Full-height stairs using only a depth camera: 95%. It learns by copying the Part 1 walker, so it counts lessons.
+
+![Training graph](media/training/camera.png)
+
+### 12. Ready for reality
+
+[![12. Ready for reality](media/clips/real.gif)](media/clips/real.mp4)
+
+Noisy senses, late commands, weak motors: falls drop from 37% to 2%.
+
+![Training graph](media/training/real.png)
+
+### 13. Backflip
+
+[![13. Backflip](media/clips/backflip.gif)](media/clips/backflip.mp4)
+
+Lands facing forward in full Earth gravity: 100%. Shown at half speed. The first two rounds landed, but twisted to face backwards. Round 3 started again with a rule against tipping sideways, and learned nothing for 7 million decisions before it clicked.
+
+![Training graph](media/training/backflip.png)
+
+### Parts 1 and 2, for comparison
+
+![Training graph for walking](media/training/walk.png)
+
+![Training graph for jumping](media/training/jump.png)
 
 ## What didn't go to plan
 
@@ -92,8 +204,9 @@ python train_skill.py getup --start-from my_skills/getup.zip --explore 0.4 --sta
 | `skills_more.py` | Skills 6 to 9, 12 and 13 |
 | `find_way.py`, `camera.py` | Skills 10 and 11 |
 | `train_skill.py`, `evaluate_skill.py`, `skill_tests_more.py`, `watch_skill.py` | Training, testing and watching |
-| `export_skills.py`, `docs/play.html` | The browser playground |
-| `trained/skills/` | The trained brains |
+| `export_skills.py`, `docs/play.html`, `docs/lab-sim.js`, `docs/brains/` | The browser lab |
+| `plot_training.py`, `trained/logs/` | The training graphs and the logs they come from |
+| `trained/skills/` | The trained brains, listed in [MODELS.md](MODELS.md) |
 
 ## Limits
 

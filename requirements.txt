@@ -6,3 +6,4 @@ numpy
 imageio
 imageio-ffmpeg
 fast-simplification  # only for export_web.py
+matplotlib  # only for plot_training.py
