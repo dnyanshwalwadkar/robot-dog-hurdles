@@ -1,0 +1,10 @@
+{
+ "ball": 79.9,
+ "box": 81.5,
+ "cone": 86.4,
+ "chair": 84.1,
+ "plant": 85.0,
+ "person": 88.6,
+ "mean": 84.2,
+ "colour right": 93.9
+}

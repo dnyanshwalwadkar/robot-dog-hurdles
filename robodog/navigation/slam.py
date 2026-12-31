@@ -12,8 +12,8 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt, label
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
-from robodog.navigation.find_way import DOOR, REACH, ROOM, WALL, FindWay, maze, pack
-from robodog.core.robot import N_BOXES
+from robodog.navigation.find_way import REACH, FindWay
+from robodog.navigation.mazes import closed_maze
 
 RAYS, RANGE, CELL, NX, NY, X0, Y0 = 240, 4., .05, 300, 320, -3., -8.       # map: 15 x 16 m in 5 cm squares, measured from where it first stood
 P, TIGHT, ROOMY = 2 * CELL, .28, .5                                        # planning squares; never plan closer to a wall than TIGHT; prefer ROOMY
@@ -132,13 +132,6 @@ class Slam:
             if k % 2 == 0 and len(near): b = p[:, None, :2] + BODY[:, None] * np.stack([np.cos(p[:, 2]), np.sin(p[:, 2])], -1)[:, None]; gap = np.minimum(gap, ((b[:, :, None] - near) ** 2).sum(-1).min((1, 2)))
         gap = np.sqrt(gap); left = np.hypot(gx - p[:, 0], gy - p[:, 1]); turn = np.where(left < .15, 0, np.abs(wrap(np.arctan2(gy - p[:, 1], gx - p[:, 0]) - p[:, 2])))
         return MOVES[np.argmin(2 * left + .5 * turn + 6 * np.maximum(0, .34 - gap) + 60 * np.maximum(0, .24 - gap) + .15 * (MOVES[:, 0] < 0) + .1 * np.abs(MOVES[:, 1]))]
-
-
-def closed_maze(r, n):
-    """A maze with a small closed room to start in, so that everything it can see belongs to the maze."""
-    while True:
-        B, goal = maze(r, n); b = B[B[:, 0] > -50]
-        if len(b) + 3 <= N_BOXES: return pack(np.vstack([b, [(DOOR - .8, s * ROOM / 2, .8 + WALL, WALL) for s in (1, -1)], [(-.7, 0, WALL, ROOM / 2 + WALL)]])), goal
 
 
 class World(FindWay):

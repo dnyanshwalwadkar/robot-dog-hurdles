@@ -1,0 +1,12 @@
+{
+ "simple rules": {
+  "right": 23,
+  "of": 40,
+  "seconds_each": 0.0
+ },
+ "language model": {
+  "right": 32,
+  "of": 40,
+  "seconds_each": 4.0
+ }
+}

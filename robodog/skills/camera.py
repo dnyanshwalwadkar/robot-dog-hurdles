@@ -19,7 +19,7 @@ _d = np.stack([np.ones_like(_u), -_u, -_v], -1).reshape(-1, 3); _c, _s = np.cos(
 RAY = _d @ np.array([[_c, 0, -_s], [0, 1, 0], [_s, 0, _c]])          # one direction per pixel, in the robot's frame
 
 
-def photo(qpos, packed):
+def photo(qpos, packed, RAY=RAY):
     """Depth picture for every robot: distance along each ray to the ground or a box. (E, H*W), 0 = touching, 1 = far."""
     R = quat_rotmat(qpos[:, 3:7]); o = qpos[:, :3] + R @ SPOT; d = np.einsum("nij,kj->nki", R, RAY); d = np.where(np.abs(d) < 1e-6, 1e-6, d)
     ground = np.where(d[..., 2] < 0, -o[:, None, 2] / d[..., 2], FAR * 9)

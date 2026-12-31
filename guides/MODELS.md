@@ -21,6 +21,8 @@ Every trained brain is in this repository as an ordinary file. Cloning the proje
 | [`trained/skills/backflip.zip`](../trained/skills/backflip.zip) | Backflip | Skill 13 | 105 → 256 → 128 → 12 | 1.6 MB |
 | [`trained/skills/navigator.zip`](../trained/skills/navigator.zip) | Navigator | Skill 10, together with Steering | 105 → 128 → 128 → 3 | 0.6 MB |
 | [`trained/skills/camera.pt`](../trained/skills/camera.pt) | Camera walker | Skill 11 | 192 pixels + 49 senses, GRU memory of 192 → 12 | 1.0 MB |
+| [`trained/vision/detector.pt`](../trained/vision/detector.pt) | Object detector | Part 6 | 224 × 160 picture → 9 convolution layers → boxes, 441,000 numbers | 1.8 MB |
+| [`trained/arm/laden.zip`](../trained/arm/laden.zip) | Legs under an arm | Part 8 | 105 → 256 → 128 → 12 | 1.6 MB |
 
 The walker, the jumper and nine of the Part 3 brains had extra practice against pushes in [Part 4](4_PUSHES.md). Their originals are in [`trained/before_push/`](../trained/before_push).
 
@@ -37,7 +39,8 @@ action, _ = brain.predict(observation, deterministic=True)   # 105 numbers in, 1
 ```
 
 ```python
-import torch, camera
+import torch
+from robodog.skills import camera
 net = camera.Student()
 net.load_state_dict(torch.load("trained/skills/camera.pt"))
 ```

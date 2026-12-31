@@ -1,12 +1,16 @@
 # Robot dog
 
-A simulated [Unitree Go2](https://www.unitree.com/go2) robot dog that learned to walk, jump, take hard pushes, and map a maze it has never seen. Built with [MuJoCo](https://mujoco.org) and [PyTorch](https://pytorch.org), and trained on a 2-core CPU with no GPU.
+**Tell it what to find. It explores, draws a map, sees it, and goes there.**
 
-[![The trained robot crossing hurdles, blocks and stairs](media/preview.gif)](media/training.mp4)
+[![The robot finds a red ball in a house it has never seen, comes back and dances](media/language/find.gif)](media/language/find.mp4)
+
+A simulated [Unitree Go2](https://www.unitree.com/go2) robot dog that learned to walk, jump, take hard pushes, and find its way. Built with [MuJoCo](https://mujoco.org) and [PyTorch](https://pytorch.org), and trained on a 2-core CPU with no GPU.
 
 ### ▶ [Drive it live in your browser](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html) · [See inside its brain](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/learn.html)
 
 Nothing to install. Real physics and every trained brain, on a computer or a phone.
+
+<a name="guides"></a>
 
 ## What it can do
 
@@ -17,7 +21,13 @@ Nothing to install. Real physics and every trained brain, on a computer or a pho
 | **13 more skills:** run, crawl, carry, backflip, walk by camera... | See the guide | [3. Skills](guides/3_SKILLS.md) |
 | **Take a hard push** (2 m/s) from its worst side | 26% stayed up before, 96% now | [4. Pushes](guides/4_PUSHES.md) |
 | **Map a maze** with SLAM and remember it | 150 of 150 mazes | [5. SLAM](guides/5_SLAM.md) |
+| **Find a named object** in a new house, asked in plain English | 40 of 40 houses | [6. Finding things](guides/6_FINDING_THINGS.md) |
+| **Use an arm** to pick things up and open doors | 50 of 50, and 50 of 50 | [8. Arm](guides/8_ARM.md) |
 <!-- more results -->
+
+| [![Crossing hurdles, blocks and stairs](media/preview.gif)](media/training.mp4) | [![Picking up a cube and opening a door](media/arm/arm.gif)](media/arm/arm.mp4) |
+|---|---|
+| **It taught itself to walk** | **An arm** on its back |
 
 | [![Mapping a maze](media/slam.gif)](media/slam.mp4) | [![Old and new brain taking the same pushes](media/pushes.gif)](media/pushes.mp4) |
 |---|---|
@@ -46,6 +56,10 @@ robodog/          the code
   skills/           Part 3: thirteen more skills
   pushes/           Part 4: push training
   navigation/       maze solving and SLAM
+  vision/           camera, object detector, 3D laser map, finding things
+  language/         plain English to a list of steps
+  arm/              picking up and opening doors
+  control/          a classic controller without AI, to compare with
   tools/            graphs and exports for the browser
 guides/           how everything works, with results and what went wrong
 trained/          ready-made brains, test results and training logs

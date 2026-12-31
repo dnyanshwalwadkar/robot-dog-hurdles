@@ -61,3 +61,28 @@ def test_links_in_the_guides_work():
         for u in re.findall(r"\]\(([^)\s]+)\)", open(f, encoding="utf-8").read()):
             if not re.match(r"https?:|#|mailto:", u) and not os.path.exists(os.path.join(os.path.dirname(f), u.split("#")[0])): bad.append((f, u))
     assert not bad, bad
+
+
+def test_finds_an_object_it_was_asked_for():
+    """The whole chain: explore, map, see, walk there. Needs a graphics driver, so it is skipped where there is none."""
+    try:
+        from robodog.vision.rooms import Rooms
+        rooms = Rooms(10)
+    except Exception as e: pytest.skip(f"no graphics here: {type(e).__name__}")
+    from robodog.vision.find_object import search
+    result, _ = search("ball", "red", 7, rooms=rooms, limit=60); assert result["found"]
+
+
+def test_keyword_rules_understand_simple_orders():
+    from robodog.language.plan import rules
+    assert rules("find the red ball, then come back and dance") == [dict(do="find", kind="ball", colour="red"), dict(do="return"), dict(do="trick", name="dance")]
+
+
+def test_arm_picks_up_and_opens_a_door():
+    from robodog.arm.pick import door, fetch
+    assert fetch(1)[0]["ok"] and door(1)[0]["ok"]
+
+
+def test_classic_controller_walks():
+    pytest.importorskip("osqp"); from robodog.control.mpc import Classic, run
+    ok, error, _ = run(Classic, (.6, 0, 0), 4); assert ok and error < .1

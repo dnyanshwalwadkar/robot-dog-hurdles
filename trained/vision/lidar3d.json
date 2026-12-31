@@ -1,0 +1,20 @@
+{
+ "Hurdles, 16 cm": {
+  "told": 92,
+  "own_map": 100,
+  "blind": 0,
+  "error_cm": 1.7
+ },
+ "Uneven blocks, 14 cm": {
+  "told": 95,
+  "own_map": 93,
+  "blind": 32,
+  "error_cm": 0.8
+ },
+ "Stairs, 13 cm": {
+  "told": 97,
+  "own_map": 100,
+  "blind": 0,
+  "error_cm": 1.4
+ }
+}

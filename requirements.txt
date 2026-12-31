@@ -9,3 +9,5 @@ imageio
 imageio-ffmpeg
 fast-simplification  # only for the browser export
 matplotlib  # only for graphs
+osqp        # only for the classic controller
+opencv-python-headless  # only for camera SLAM

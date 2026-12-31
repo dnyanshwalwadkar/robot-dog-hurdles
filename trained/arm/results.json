@@ -1,0 +1,9 @@
+{
+ "tries": 50,
+ "cube_in_the_box": 50,
+ "first_grip": 50,
+ "seconds": 16.3,
+ "door_opened": 50,
+ "through_the_door": 50,
+ "falls": 0
+}

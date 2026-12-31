@@ -1,0 +1,9 @@
+{
+ "searches": 40,
+ "found": 40,
+ "fell": 0,
+ "median_seconds": 23.299999999999997,
+ "object_position_error_cm": 6.0,
+ "wrong_objects_on_maps": 11,
+ "objects_on_maps": 163
+}

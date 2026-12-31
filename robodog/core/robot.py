@@ -12,7 +12,7 @@ KP, KD = 35.0, 0.8                       # motor stiffness / damping
 SIM_DT, SUBSTEPS = 0.004, 5              # physics at 250 Hz, the brain decides at 50 Hz
 
 
-def build_model(visual=False):
+def build_model(visual=False, edit=None):
     """visual=True keeps the detailed meshes for rendering; training drops them to save memory."""
     spec = mujoco.MjSpec.from_file(os.path.join(HERE, "assets", "unitree_go2", "go2.xml"))
     o = spec.option
@@ -96,4 +96,5 @@ def build_model(visual=False):
     spec.visual.headlight.ambient = [.35, .35, .35]
     spec.visual.headlight.diffuse = [.3, .3, .3]
     spec.visual.quality.shadowsize = 2048
+    if edit: edit(spec)                      # add things to the world before it is built
     return spec.compile()
