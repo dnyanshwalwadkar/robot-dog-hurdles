@@ -3,7 +3,9 @@ gymnasium
 stable-baselines3==2.9.2
 torch
 numpy
+scipy
+pillow
 imageio
 imageio-ffmpeg
-fast-simplification  # only for export_web.py
-matplotlib  # only for plot_training.py
+fast-simplification  # only for the browser export
+matplotlib  # only for graphs
