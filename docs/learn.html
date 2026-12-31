@@ -1,148 +1,1658 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<title>Inside the robot dog's brain</title>
-<meta name="claude:search" content="An interactive explainer of how a simulated robot dog's neural network works. A live 3D robot walks while its 97 inputs light up on the body part they come from, flow through the network and come out as 12 motor angles. Switch senses off, watch the live reward, train a toy version of PPO by hand, and see how the real training went. White page with a bright colour for each sense.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
-<style>
-:root{--ink:#191919;--dim:#5f5f5f;--line:#e3e3e3;--soft:#f6f6f4}
-*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
-body{margin:0;color-scheme:light;background:#fff;color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-h1,h2,h3{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:700;line-height:1.05;margin:0}h1{font-size:clamp(34px,4vw,52px)}h2{font-size:clamp(28px,3vw,38px);margin-bottom:12px}h3{font-size:22px;margin:22px 0 8px}
-p{margin:0 0 14px;max-width:66ch}.dim{color:var(--dim)}
-button{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 13px;border:1.5px solid #bdbdbd;border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}button:hover{border-color:#191919}button[aria-pressed=true],button.go{background:#191919;border-color:#191919;color:#fff}
-:focus-visible{outline:3px solid #257de0;outline-offset:2px}.row{display:flex;flex-wrap:wrap;gap:7px}[hidden]{display:none!important}
-section{padding:34px 32px;border-bottom:1px solid var(--line)}a{color:#1757ac}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-@media(max-width:900px){body{display:block;overflow-x:clip}section{padding:28px 16px}}
-</style></head><body>
-<style>
-#stage{position:sticky;top:0;height:100vh;height:100dvh;background:#e9ecef;overflow:hidden}
-#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
-#cap{position:absolute;left:20px;right:20px;top:18px;pointer-events:none}#cap b{font:700 30px/1.05 "Barlow Condensed",sans-serif;display:block}#cap span{font-weight:500}
-#msg{font-weight:600}.tag{position:absolute;left:0;top:0;pointer-events:none;background:#fff;border:2px solid;border-radius:6px;padding:1px 7px;font-size:14px;font-weight:600;white-space:nowrap}
-#ctl{position:absolute;left:20px;right:20px;bottom:16px}#ctl button{background:#fffffff0;min-height:40px;padding:0 11px;font-size:15px}#ctl button[aria-pressed=true]{background:#191919}
-@media(max-width:900px){#stage{height:46vh;min-height:300px;z-index:5;border-bottom:1px solid #ccc}#cap{top:10px;left:14px}#cap b{font-size:23px}#cap span{font-size:15px;line-height:1.35;display:block}#ctl{left:12px;right:12px;bottom:8px;flex-wrap:nowrap;overflow-x:auto}#ctl button{flex:none}}
-</style>
-<div id="stage"><canvas id="cv" aria-label="3D view of the walking robot with its senses highlighted"></canvas><div id="tags"></div><div id="cap"><b id="ct">Loading the robot…</b><span id="cs"></span></div><div id="ctl" class="row"></div></div>
-<main>
-<style>
-.g{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:0 12px;align-items:center;width:100%;text-align:left;padding:9px 12px;margin-bottom:7px;border-radius:8px}.g i{width:14px;height:34px;border-radius:4px}.g small{display:block;font-weight:500;color:var(--dim);font-size:15px}.g em{font:700 26px/1 "Barlow Condensed",sans-serif}.g[aria-pressed=true]{background:var(--soft);color:var(--ink);border:2px solid #191919}
-#why{background:var(--soft);border-radius:8px;padding:14px 16px;margin:12px 0}#why p:last-child{margin:0}
-#bars{width:100%;height:150px;display:block;cursor:crosshair;touch-action:pan-y}#one{min-height:52px;font-weight:600}
-</style>
-<section><h1>Inside the robot dog's brain</h1><p style="margin-top:14px">The robot on this page is walking right now, with real physics and a trained neural network. Fifty times a second, 97 numbers go in and 12 come out. This page shows where each number comes from, what happens to it, and how the network learned what to do.</p>
-<p class="dim">This is the Part 1 walking brain as it was first trained, before the extra practice against pushes. The later skills use the same 97 inputs plus 8 extra ones.</p></section>
-<section id="s1"><h2>What goes in: 97 numbers</h2><p>Pick a sense to light it up on the robot.</p><div id="groups"></div><div id="why"></div>
-<h3>All 97, live</h3><p class="dim">Each bar is one input. Up is positive, down is negative. Point at a bar, or tap it, to find it on the robot.</p><canvas id="bars" aria-label="Live values of all 97 inputs"></canvas><div id="one" role="status"></div></section>
-<style>.ab{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 48px;gap:10px;align-items:center;padding:4px 0}.ab div{height:16px;background:#eee;border-radius:4px;overflow:hidden}.ab div i{display:block;height:100%}.ab b{text-align:right}</style>
-<section id="s2"><h2>Which senses matter most?</h2><p>Switch one off and watch. The network keeps running, but that sense only reports a calm, neutral value.</p><div id="offs" class="row"></div>
-<h3>Runs finished with one sense switched off</h3><div id="abl"></div><p class="dim" style="margin-top:12px" id="abn"></p></section>
-<style>.net{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center}.net canvas{width:100%;height:auto;display:block;image-rendering:pixelated;border-radius:4px}.net b{font:700 26px/1 "Barlow Condensed",sans-serif;text-align:right}.net small{color:var(--dim);font-size:14px;display:block;font-family:Barlow,sans-serif;font-weight:500}.mot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.mot h3{font-size:18px;margin:0 0 4px}.mot div div{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;font-size:14px;height:24px}.mot svg{width:100%;height:14px;display:block}@media(max-width:520px){.mot{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
-<section id="s3"><h2>What happens inside</h2><p>Each neuron multiplies every number from the layer before by a weight, adds them up, and passes the result on. This network has 59,532 weights and biases. Learning means adjusting them, and nothing else about the robot changes.</p>
-<div class="net"><b>97<small>inputs</small></b><canvas id="n0"></canvas><b>256<small>neurons</small></b><canvas id="n1"></canvas><b>128<small>neurons</small></b><canvas id="n2"></canvas><b>12<small>outputs</small></b><canvas id="n3"></canvas></div><p class="dim" style="margin-top:12px">Live values. Blue is negative, orange is positive, white is near zero.</p>
-<h3>What comes out: a target angle for each motor</h3><p>The black line is where the network wants the joint. The coloured dot is where it is now. A simple spring-like formula, not the network, then pulls the joint towards the target.</p><div class="mot" id="mot"></div></section>
-<style>.loop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 18px;padding:0;list-style:none}.loop li{background:var(--soft);border-radius:8px;padding:12px;font-size:15px}.loop b{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif;margin-bottom:4px}@media(max-width:560px){.loop{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.rw{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 52px;gap:10px;align-items:center;height:27px;font-size:15px}.rw svg{width:100%;height:16px;display:block}.rw b{text-align:right;font-variant-numeric:tabular-nums}#tot{font:700 44px/1 "Barlow Condensed",sans-serif}
-.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}.key i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}</style>
-<section id="s4"><h2>Reinforcement learning: learning from a score</h2><p>Nobody shows the robot how to walk. It acts, gets points, and slowly changes its network so that it earns more. Four things repeat, 50 times a second:</p>
-<ol class="loop"><li><b>Sense</b>Read the 97 numbers</li><li><b>Act</b>The network picks 12 joint angles</li><li><b>Move</b>Physics works out what really happens</li><li><b>Score</b>Good results earn points, bad ones lose them</li></ol>
-<h3>The score, live</h3><p>These 13 rules were written by hand. They say what we want, not how to do it. The one real hint about how to walk is the rhythm. Falling costs an extra point and ends the run.</p><div class="row" id="who" style="margin-bottom:12px"></div><div><span id="tot">0.0</span> points a second</div><div class="key" style="margin:6px 0 8px"><span><i style="background:#257de0"></i>Earns points</span><span><i style="background:#ec4647"></i>Loses points</span></div><div id="rew"></div></section>
-<style>#toy svg,#clip svg{display:block;width:100%;height:270px;overflow:visible}#clip svg{height:220px}svg text{font:500 14px Barlow,sans-serif;fill:#5f5f5f}.steps{padding-left:22px;margin:0 0 14px}.steps li{margin-bottom:6px;max-width:64ch}input[type=range]{width:100%;height:40px;accent-color:#191919}.big{font-weight:600}</style>
-<section id="s5"><h2>PPO: how the network improves</h2><p>PPO stands for Proximal Policy Optimization. It is the method that turns points into better weights. One round works like this:</p>
-<ol class="steps"><li><b>Practise.</b> 256 robots each make 24 decisions, with some randomness added so that they try new things. That is 6,144 decisions.</li><li><b>Compare.</b> A second network, the critic, predicts how many points to expect. Each action is judged by how much better or worse it turned out. That difference is called the advantage.</li><li><b>Adjust.</b> Make the better actions more likely, and the worse ones less likely.</li><li><b>Not too far.</b> Stop pushing on an action once its chance has changed by about 20%. This is the "proximal" part, and it keeps one lucky round from wrecking what already works.</li><li><b>Repeat</b> about 3,000 times.</li></ol>
-<h3>Try it: a toy with one action</h3><p>This toy robot chooses a single number. The grey hill is how many points each choice earns, but the learner cannot see the hill, only the score of the choices it tries. The curve is how likely it is to pick each number.</p>
-<div class="row" style="margin-bottom:8px"><button class="go" id="tstep">Practise one round</button><button id="tauto" aria-pressed="false">Keep going</button><button id="treset">Start again</button><button id="tbad" aria-pressed="false">Bad start</button><button id="tclip" aria-pressed="true">Clipping on</button></div><div id="toy"></div><div class="key"><span><i style="background:#257de0;border-radius:50%"></i>Better than average</span><span><i style="background:#f47230;border-radius:50%"></i>Worse than average</span><span><i style="background:#191919;height:3px;vertical-align:4px"></i>Its choices now</span><span><i style="background:#aaa;height:3px;vertical-align:4px"></i>Before this round</span></div><p id="tsay" role="status" style="margin-top:10px;min-height:52px"></p>
-<h3>Why clipping matters</h3><p>Drag to change how much more likely an action becomes. PPO's reward for pushing goes flat at the clip, so there is nothing to gain by going further.</p><input type="range" id="ratio" min="0.4" max="1.8" step="0.01" value="1.35" aria-label="How much more likely the action becomes"><div id="clip"></div><p id="csay" class="big"></p></section>
-<style>.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin:0 0 20px}.nums b{display:block;font:700 40px/1 "Barlow Condensed",sans-serif}.nums span{font-size:15px;color:var(--dim)}#curve{position:relative}#curve svg{display:block;width:100%;height:270px;overflow:visible}#tip{position:absolute;top:0;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 9px;font-size:14px;box-shadow:0 2px 8px #0002}table{border-collapse:collapse;width:100%}td{border-top:1px solid var(--line);padding:9px 10px 9px 0;vertical-align:top}td:first-child{font-weight:600;white-space:nowrap}</style>
-<section id="s6"><h2>How we really trained it</h2><div class="nums"><div><b>256</b><span>robots practising at once</span></div><div><b>18 million</b><span>decisions in total</span></div><div><b>about 50 min</b><span>on 2 processor cores, no graphics card</span></div><div><b>100 hours</b><span>of simulated walking</span></div></div>
-<h3>Start easy, get harder</h3><p>Every robot began on obstacles just 1 to 2 cm tall. When it finished a course, its next one got a little taller. When it failed early, the next one got lower. This is called a curriculum.</p><div class="key" id="ck"></div><div id="curve"></div><p class="dim">Average difficulty in practice, from the real training log. 100% means 16 cm hurdles, 14 cm blocks and 13 cm steps. A robot that masters 100% goes back to a random easier level, so the average settles below it. The dashed line is where we restarted with taller obstacles.</p>
-<h3>The settings we used</h3><table><tbody id="hyp"></tbody></table></section>
-<section id="s7"><h2>What the other skills changed</h2><p>Each new skill started from an older brain, kept the 97 inputs, and got 8 extra ones. Most of the difference is in the rewards and the practice courses.</p><table><tbody id="oth"></tbody></table>
-<p style="margin-top:18px"><a href="play.html">Drive the robot and try every skill</a> · <a href="https://github.com/dnyanshwalwadkar/robot-dog-hurdles">See the code</a></p></section>
-</main>
-<script type="module">
-{
-const $=i=>document.getElementById(i),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e},press=(b,v)=>b.setAttribute('aria-pressed',!!v);
-const HUE={speed:'#257de0',balance:'#f47230',lane:'#00a383',angles:'#e39a00',jspeeds:'#e8609a',last:'#008a17',clock:'#6a4ce2',ground:'#ec4647'};
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Inside the robot dog's brain</title>
+    <meta
+      name="claude:search"
+      content="An interactive explainer of how a simulated robot dog's neural network works. A live 3D robot walks while its 97 inputs light up on the body part they come from, flow through the network and come out as 12 motor angles. Switch senses off, watch the live reward, train a toy version of PPO by hand, and see how the real training went. White page with a bright colour for each sense."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap"
+    />
+    <style>
+      :root {
+        --ink: #191919;
+        --dim: #5f5f5f;
+        --line: #e3e3e3;
+        --soft: #f6f6f4;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        color-scheme: light;
+        background: #fff;
+        color: var(--ink);
+        font:
+          17px/1.55 Barlow,
+          system-ui,
+          sans-serif;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: 'Barlow Condensed', Impact, sans-serif;
+        font-weight: 700;
+        line-height: 1.05;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(34px, 4vw, 52px);
+      }
+      h2 {
+        font-size: clamp(28px, 3vw, 38px);
+        margin-bottom: 12px;
+      }
+      h3 {
+        font-size: 22px;
+        margin: 22px 0 8px;
+      }
+      p {
+        margin: 0 0 14px;
+        max-width: 66ch;
+      }
+      .dim {
+        color: var(--dim);
+      }
+      button {
+        font:
+          600 16px Barlow,
+          sans-serif;
+        min-height: 44px;
+        padding: 0 13px;
+        border: 1.5px solid #bdbdbd;
+        border-radius: 8px;
+        background: #fff;
+        color: var(--ink);
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: #191919;
+      }
+      button[aria-pressed='true'],
+      button.go {
+        background: #191919;
+        border-color: #191919;
+        color: #fff;
+      }
+      :focus-visible {
+        outline: 3px solid #257de0;
+        outline-offset: 2px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      section {
+        padding: 34px 32px;
+        border-bottom: 1px solid var(--line);
+      }
+      a {
+        color: #1757ac;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+      @media (max-width: 900px) {
+        body {
+          display: block;
+          overflow-x: clip;
+        }
+        section {
+          padding: 28px 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <style>
+      #stage {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100dvh;
+        background: #e9ecef;
+        overflow: hidden;
+      }
+      #cv {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: pan-y;
+        cursor: grab;
+      }
+      #cap {
+        position: absolute;
+        left: 20px;
+        right: 20px;
+        top: 18px;
+        pointer-events: none;
+      }
+      #cap b {
+        font:
+          700 30px/1.05 'Barlow Condensed',
+          sans-serif;
+        display: block;
+      }
+      #cap span {
+        font-weight: 500;
+      }
+      #msg {
+        font-weight: 600;
+      }
+      .tag {
+        position: absolute;
+        left: 0;
+        top: 0;
+        pointer-events: none;
+        background: #fff;
+        border: 2px solid;
+        border-radius: 6px;
+        padding: 1px 7px;
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      #ctl {
+        position: absolute;
+        left: 20px;
+        right: 20px;
+        bottom: 16px;
+      }
+      #ctl button {
+        background: #fffffff0;
+        min-height: 40px;
+        padding: 0 11px;
+        font-size: 15px;
+      }
+      #ctl button[aria-pressed='true'] {
+        background: #191919;
+      }
+      @media (max-width: 900px) {
+        #stage {
+          height: 46vh;
+          min-height: 300px;
+          z-index: 5;
+          border-bottom: 1px solid #ccc;
+        }
+        #cap {
+          top: 10px;
+          left: 14px;
+        }
+        #cap b {
+          font-size: 23px;
+        }
+        #cap span {
+          font-size: 15px;
+          line-height: 1.35;
+          display: block;
+        }
+        #ctl {
+          left: 12px;
+          right: 12px;
+          bottom: 8px;
+          flex-wrap: nowrap;
+          overflow-x: auto;
+        }
+        #ctl button {
+          flex: none;
+        }
+      }
+    </style>
+    <div id="stage">
+      <canvas
+        id="cv"
+        aria-label="3D view of the walking robot with its senses highlighted"
+      ></canvas>
+      <div id="tags"></div>
+      <div id="cap"><b id="ct">Loading the robot…</b><span id="cs"></span></div>
+      <div id="ctl" class="row"></div>
+    </div>
+    <main>
+      <style>
+        .g {
+          display: grid;
+          grid-template-columns: 14px minmax(0, 1fr) auto;
+          gap: 0 12px;
+          align-items: center;
+          width: 100%;
+          text-align: left;
+          padding: 9px 12px;
+          margin-bottom: 7px;
+          border-radius: 8px;
+        }
+        .g i {
+          width: 14px;
+          height: 34px;
+          border-radius: 4px;
+        }
+        .g small {
+          display: block;
+          font-weight: 500;
+          color: var(--dim);
+          font-size: 15px;
+        }
+        .g em {
+          font:
+            700 26px/1 'Barlow Condensed',
+            sans-serif;
+        }
+        .g[aria-pressed='true'] {
+          background: var(--soft);
+          color: var(--ink);
+          border: 2px solid #191919;
+        }
+        #why {
+          background: var(--soft);
+          border-radius: 8px;
+          padding: 14px 16px;
+          margin: 12px 0;
+        }
+        #why p:last-child {
+          margin: 0;
+        }
+        #bars {
+          width: 100%;
+          height: 150px;
+          display: block;
+          cursor: crosshair;
+          touch-action: pan-y;
+        }
+        #one {
+          min-height: 52px;
+          font-weight: 600;
+        }
+      </style>
+      <section>
+        <h1>Inside the robot dog's brain</h1>
+        <p style="margin-top: 14px">
+          The robot on this page is walking right now, with real physics and a trained neural
+          network. Fifty times a second, 97 numbers go in and 12 come out. This page shows where
+          each number comes from, what happens to it, and how the network learned what to do.
+        </p>
+        <p class="dim">
+          This is the Part 1 walking brain as it was first trained, before the extra practice
+          against pushes. The later skills use the same 97 inputs plus 8 extra ones.
+        </p>
+      </section>
+      <section id="s1">
+        <h2>What goes in: 97 numbers</h2>
+        <p>Pick a sense to light it up on the robot.</p>
+        <div id="groups"></div>
+        <div id="why"></div>
+        <h3>All 97, live</h3>
+        <p class="dim">
+          Each bar is one input. Up is positive, down is negative. Point at a bar, or tap it, to
+          find it on the robot.
+        </p>
+        <canvas id="bars" aria-label="Live values of all 97 inputs"></canvas>
+        <div id="one" role="status"></div>
+      </section>
+      <style>
+        .ab {
+          display: grid;
+          grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 48px;
+          gap: 10px;
+          align-items: center;
+          padding: 4px 0;
+        }
+        .ab div {
+          height: 16px;
+          background: #eee;
+          border-radius: 4px;
+          overflow: hidden;
+        }
+        .ab div i {
+          display: block;
+          height: 100%;
+        }
+        .ab b {
+          text-align: right;
+        }
+      </style>
+      <section id="s2">
+        <h2>Which senses matter most?</h2>
+        <p>
+          Switch one off and watch. The network keeps running, but that sense only reports a calm,
+          neutral value.
+        </p>
+        <div id="offs" class="row"></div>
+        <h3>Runs finished with one sense switched off</h3>
+        <div id="abl"></div>
+        <p class="dim" style="margin-top: 12px" id="abn"></p>
+      </section>
+      <style>
+        .net {
+          display: grid;
+          grid-template-columns: auto minmax(0, 1fr);
+          gap: 10px 14px;
+          align-items: center;
+        }
+        .net canvas {
+          width: 100%;
+          height: auto;
+          display: block;
+          image-rendering: pixelated;
+          border-radius: 4px;
+        }
+        .net b {
+          font:
+            700 26px/1 'Barlow Condensed',
+            sans-serif;
+          text-align: right;
+        }
+        .net small {
+          color: var(--dim);
+          font-size: 14px;
+          display: block;
+          font-family: Barlow, sans-serif;
+          font-weight: 500;
+        }
+        .mot {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 10px;
+        }
+        .mot h3 {
+          font-size: 18px;
+          margin: 0 0 4px;
+        }
+        .mot div div {
+          display: grid;
+          grid-template-columns: 44px minmax(0, 1fr);
+          align-items: center;
+          font-size: 14px;
+          height: 24px;
+        }
+        .mot svg {
+          width: 100%;
+          height: 14px;
+          display: block;
+        }
+        @media (max-width: 520px) {
+          .mot {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+      </style>
+      <section id="s3">
+        <h2>What happens inside</h2>
+        <p>
+          Each neuron multiplies every number from the layer before by a weight, adds them up, and
+          passes the result on. This network has 59,532 weights and biases. Learning means adjusting
+          them, and nothing else about the robot changes.
+        </p>
+        <div class="net">
+          <b>97<small>inputs</small></b
+          ><canvas id="n0"></canvas><b>256<small>neurons</small></b
+          ><canvas id="n1"></canvas><b>128<small>neurons</small></b
+          ><canvas id="n2"></canvas><b>12<small>outputs</small></b
+          ><canvas id="n3"></canvas>
+        </div>
+        <p class="dim" style="margin-top: 12px">
+          Live values. Blue is negative, orange is positive, white is near zero.
+        </p>
+        <h3>What comes out: a target angle for each motor</h3>
+        <p>
+          The black line is where the network wants the joint. The coloured dot is where it is now.
+          A simple spring-like formula, not the network, then pulls the joint towards the target.
+        </p>
+        <div class="mot" id="mot"></div>
+      </section>
+      <style>
+        .loop {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 8px;
+          margin: 0 0 18px;
+          padding: 0;
+          list-style: none;
+        }
+        .loop li {
+          background: var(--soft);
+          border-radius: 8px;
+          padding: 12px;
+          font-size: 15px;
+        }
+        .loop b {
+          display: block;
+          font:
+            700 22px/1.1 'Barlow Condensed',
+            sans-serif;
+          margin-bottom: 4px;
+        }
+        @media (max-width: 560px) {
+          .loop {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+        .rw {
+          display: grid;
+          grid-template-columns: minmax(0, 190px) minmax(0, 1fr) 52px;
+          gap: 10px;
+          align-items: center;
+          height: 27px;
+          font-size: 15px;
+        }
+        .rw svg {
+          width: 100%;
+          height: 16px;
+          display: block;
+        }
+        .rw b {
+          text-align: right;
+          font-variant-numeric: tabular-nums;
+        }
+        #tot {
+          font:
+            700 44px/1 'Barlow Condensed',
+            sans-serif;
+        }
+        .key {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px 16px;
+          font-size: 15px;
+        }
+        .key i {
+          display: inline-block;
+          width: 14px;
+          height: 14px;
+          border-radius: 3px;
+          margin-right: 6px;
+          vertical-align: -2px;
+        }
+      </style>
+      <section id="s4">
+        <h2>Reinforcement learning: learning from a score</h2>
+        <p>
+          Nobody shows the robot how to walk. It acts, gets points, and slowly changes its network
+          so that it earns more. Four things repeat, 50 times a second:
+        </p>
+        <ol class="loop">
+          <li><b>Sense</b>Read the 97 numbers</li>
+          <li><b>Act</b>The network picks 12 joint angles</li>
+          <li><b>Move</b>Physics works out what really happens</li>
+          <li><b>Score</b>Good results earn points, bad ones lose them</li>
+        </ol>
+        <h3>The score, live</h3>
+        <p>
+          These 13 rules were written by hand. They say what we want, not how to do it. The one real
+          hint about how to walk is the rhythm. Falling costs an extra point and ends the run.
+        </p>
+        <div class="row" id="who" style="margin-bottom: 12px"></div>
+        <div><span id="tot">0.0</span> points a second</div>
+        <div class="key" style="margin: 6px 0 8px">
+          <span><i style="background: #257de0"></i>Earns points</span
+          ><span><i style="background: #ec4647"></i>Loses points</span>
+        </div>
+        <div id="rew"></div>
+      </section>
+      <style>
+        #toy svg,
+        #clip svg {
+          display: block;
+          width: 100%;
+          height: 270px;
+          overflow: visible;
+        }
+        #clip svg {
+          height: 220px;
+        }
+        svg text {
+          font:
+            500 14px Barlow,
+            sans-serif;
+          fill: #5f5f5f;
+        }
+        .steps {
+          padding-left: 22px;
+          margin: 0 0 14px;
+        }
+        .steps li {
+          margin-bottom: 6px;
+          max-width: 64ch;
+        }
+        input[type='range'] {
+          width: 100%;
+          height: 40px;
+          accent-color: #191919;
+        }
+        .big {
+          font-weight: 600;
+        }
+      </style>
+      <section id="s5">
+        <h2>PPO: how the network improves</h2>
+        <p>
+          PPO stands for Proximal Policy Optimization. It is the method that turns points into
+          better weights. One round works like this:
+        </p>
+        <ol class="steps">
+          <li>
+            <b>Practise.</b> 256 robots each make 24 decisions, with some randomness added so that
+            they try new things. That is 6,144 decisions.
+          </li>
+          <li>
+            <b>Compare.</b> A second network, the critic, predicts how many points to expect. Each
+            action is judged by how much better or worse it turned out. That difference is called
+            the advantage.
+          </li>
+          <li>
+            <b>Adjust.</b> Make the better actions more likely, and the worse ones less likely.
+          </li>
+          <li>
+            <b>Not too far.</b> Stop pushing on an action once its chance has changed by about 20%.
+            This is the "proximal" part, and it keeps one lucky round from wrecking what already
+            works.
+          </li>
+          <li><b>Repeat</b> about 3,000 times.</li>
+        </ol>
+        <h3>Try it: a toy with one action</h3>
+        <p>
+          This toy robot chooses a single number. The grey hill is how many points each choice
+          earns, but the learner cannot see the hill, only the score of the choices it tries. The
+          curve is how likely it is to pick each number.
+        </p>
+        <div class="row" style="margin-bottom: 8px">
+          <button class="go" id="tstep">Practise one round</button
+          ><button id="tauto" aria-pressed="false">Keep going</button
+          ><button id="treset">Start again</button
+          ><button id="tbad" aria-pressed="false">Bad start</button
+          ><button id="tclip" aria-pressed="true">Clipping on</button>
+        </div>
+        <div id="toy"></div>
+        <div class="key">
+          <span><i style="background: #257de0; border-radius: 50%"></i>Better than average</span
+          ><span><i style="background: #f47230; border-radius: 50%"></i>Worse than average</span
+          ><span
+            ><i style="background: #191919; height: 3px; vertical-align: 4px"></i>Its choices
+            now</span
+          ><span
+            ><i style="background: #aaa; height: 3px; vertical-align: 4px"></i>Before this
+            round</span
+          >
+        </div>
+        <p id="tsay" role="status" style="margin-top: 10px; min-height: 52px"></p>
+        <h3>Why clipping matters</h3>
+        <p>
+          Drag to change how much more likely an action becomes. PPO's reward for pushing goes flat
+          at the clip, so there is nothing to gain by going further.
+        </p>
+        <input
+          type="range"
+          id="ratio"
+          min="0.4"
+          max="1.8"
+          step="0.01"
+          value="1.35"
+          aria-label="How much more likely the action becomes"
+        />
+        <div id="clip"></div>
+        <p id="csay" class="big"></p>
+      </section>
+      <style>
+        .nums {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+          gap: 14px;
+          margin: 0 0 20px;
+        }
+        .nums b {
+          display: block;
+          font:
+            700 40px/1 'Barlow Condensed',
+            sans-serif;
+        }
+        .nums span {
+          font-size: 15px;
+          color: var(--dim);
+        }
+        #curve {
+          position: relative;
+        }
+        #curve svg {
+          display: block;
+          width: 100%;
+          height: 270px;
+          overflow: visible;
+        }
+        #tip {
+          position: absolute;
+          top: 0;
+          pointer-events: none;
+          background: #fff;
+          border: 1px solid var(--line);
+          border-radius: 6px;
+          padding: 4px 9px;
+          font-size: 14px;
+          box-shadow: 0 2px 8px #0002;
+        }
+        table {
+          border-collapse: collapse;
+          width: 100%;
+        }
+        td {
+          border-top: 1px solid var(--line);
+          padding: 9px 10px 9px 0;
+          vertical-align: top;
+        }
+        td:first-child {
+          font-weight: 600;
+          white-space: nowrap;
+        }
+      </style>
+      <section id="s6">
+        <h2>How we really trained it</h2>
+        <div class="nums">
+          <div><b>256</b><span>robots practising at once</span></div>
+          <div><b>18 million</b><span>decisions in total</span></div>
+          <div><b>about 50 min</b><span>on 2 processor cores, no graphics card</span></div>
+          <div><b>100 hours</b><span>of simulated walking</span></div>
+        </div>
+        <h3>Start easy, get harder</h3>
+        <p>
+          Every robot began on obstacles just 1 to 2 cm tall. When it finished a course, its next
+          one got a little taller. When it failed early, the next one got lower. This is called a
+          curriculum.
+        </p>
+        <div class="key" id="ck"></div>
+        <div id="curve"></div>
+        <p class="dim">
+          Average difficulty in practice, from the real training log. 100% means 16 cm hurdles, 14
+          cm blocks and 13 cm steps. A robot that masters 100% goes back to a random easier level,
+          so the average settles below it. The dashed line is where we restarted with taller
+          obstacles.
+        </p>
+        <h3>The settings we used</h3>
+        <table>
+          <tbody id="hyp"></tbody>
+        </table>
+      </section>
+      <section id="s7">
+        <h2>What the other skills changed</h2>
+        <p>
+          Each new skill started from an older brain, kept the 97 inputs, and got 8 extra ones. Most
+          of the difference is in the rewards and the practice courses.
+        </p>
+        <table>
+          <tbody id="oth"></tbody>
+        </table>
+        <p style="margin-top: 18px">
+          <a href="play.html">Drive the robot and try every skill</a> ·
+          <a href="https://github.com/dnyanshwalwadkar/robot-dog-hurdles">See the code</a>
+        </p>
+      </section>
+    </main>
+    <script type="module">
+      {
+        const $ = (i) => document.getElementById(i),
+          el = (t, p = {}, ...k) => {
+            const e = Object.assign(document.createElement(t), p);
+            e.append(...k);
+            return e;
+          },
+          press = (b, v) => b.setAttribute('aria-pressed', !!v);
+        const HUE = {
+          speed: '#257de0',
+          balance: '#f47230',
+          lane: '#00a383',
+          angles: '#e39a00',
+          jspeeds: '#e8609a',
+          last: '#008a17',
+          clock: '#6a4ce2',
+          ground: '#ec4647',
+        };
 
-// ---------- toy PPO: real PPO on one action. The learner sees only sampled scores ----------
-{const hill=x=>Math.exp(-((x-1.7)**2)/.55)+.45*Math.exp(-((x+1.6)**2)/.35),X=x=>40+(x+4)/8*(toyW-60);let toyW=600,m,ls,old,S=[],round,clip=true,timer=null;const pdf=(x,m,s)=>Math.exp(-(((x-m)/s)**2)/2)/s/2.5066,N=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
-let bad=false;const reset=()=>{m=bad?-1.4:-.1;ls=Math.log(bad?.5:1.15);old=null;S=[];round=0;draw(bad?'It starts on the left and barely explores, so it has never seen the big hill.':'It starts with no idea, so its choices are spread out.')};
-function step(){const s0=Math.exp(ls),m0=m;old=[m0,s0];S=Array.from({length:48},()=>{const x=m0+s0*N();return{x,r:hill(x)}});const av=S.reduce((a,b)=>a+b.r,0)/48,sd=Math.sqrt(S.reduce((a,b)=>a+(b.r-av)**2,0)/48)+1e-6;S.forEach(p=>p.A=(p.r-av)/sd);
-  for(let k=0;k<60;k++){let gm=0,gs=0;const s=Math.exp(ls);for(const p of S){const q=pdf(p.x,m,s)/pdf(p.x,m0,s0);if(clip&&((p.A>0&&q>1.2)||(p.A<0&&q<.8)))continue;const w=p.A*Math.min(q,50),d=(p.x-m)/s;gm+=w*d;gs+=w*(d*d-1)}m+=.04*s*gm/48;ls=Math.max(-2.1,Math.min(1.2,ls+.02*Math.max(-9,Math.min(9,gs/48))))}
-  round++;const s=Math.exp(ls);draw(`Round ${round}: average score ${av.toFixed(2)}. ${Math.abs(m-1.7)<.35&&s<.5?'It has found the top of the big hill, and explores less because it is sure.':Math.abs(m+1.6)<.4&&s<.45?'It is happy on the small hill and no longer tries anything else. Our robot did the same when it first "learned" to get up by lying still.':clip?`It moved ${Math.abs(m-m0).toFixed(1)} towards what worked, and no further.`:`Without clipping it jumped ${Math.abs(m-m0).toFixed(1)} in one round. In a toy this easy that is quicker. With 12 joints and 60,000 weights, a leap like that can wreck a walk that already works.`}`)}
-function draw(t){toyW=$('toy').clientWidth||600;const b=225,y=v=>b-v*150,P=(f,k)=>Array.from({length:121},(_,i)=>{const x=-4+i/15;return`${X(x).toFixed(1)} ${(b-Math.min(205,f(x)*k)).toFixed(1)}`}).join('L');$('toy').innerHTML=`<svg role="img" aria-label="A hill of points, and the learner's choices"><path d="M${X(-4)} ${b}L${P(hill,150)}L${X(4)} ${b}Z" fill="#e9e9e9"/><line x1="${X(-4)}" x2="${X(4)}" y1="${b}" y2="${b}" stroke="#bbb"/><text x="${X(2.35)}" y="${y(.75)}" text-anchor="start">Most points here</text>${old?`<path d="M${P(x=>pdf(x,...old),52)}" fill="none" stroke="#aaa" stroke-width="2"/>`:''}<path d="M${P(x=>pdf(x,m,Math.exp(ls)),52)}" fill="none" stroke="#191919" stroke-width="2.5"/>${S.filter(p=>Math.abs(p.x)<4).map(p=>`<circle cx="${X(p.x)}" cy="${b+14+(p.A>0?0:11)}" r="4.5" fill="${p.A>0?'#257de0':'#f47230'}" fill-opacity=".75"/>`).join('')}<text x="${X(0)}" y="${b+44}" text-anchor="middle">The action it chooses</text></svg>`;$('tsay').textContent=t}
-const stop=()=>{clearInterval(timer);timer=null;press($('tauto'),0)};$('tstep').onclick=step;$('treset').onclick=()=>{stop();reset()};$('tauto').onclick=()=>{if(timer)return stop();press($('tauto'),1);step();timer=setInterval(()=>{step();if(round>24)stop()},700)};$('tbad').onclick=()=>{bad=!bad;press($('tbad'),bad);stop();reset()};$('tclip').onclick=()=>{clip=!clip;press($('tclip'),clip);$('tclip').textContent=clip?'Clipping on':'Clipping off';stop();reset()};
-const ro=new ResizeObserver(()=>draw($('tsay').textContent));reset();ro.observe($('toy'))}
-{const draw=()=>{const W=$('clip').clientWidth||600,v=+$('ratio').value,l=44,r=W-12,t=14,b=180,X=q=>l+(q-.4)/1.4*(r-l),Y=u=>b-(u-.3)/1.6*(b-t),line=f=>[.4,.8,1.2,1.8].map(q=>X(q)+' '+Y(f(q))).join('L'),c=Math.min(v,1.2);$('clip').innerHTML=`<svg role="img" aria-label="PPO's gain against how much more likely the action becomes"><rect x="${X(.8)}" y="${t}" width="${X(1.2)-X(.8)}" height="${b-t}" fill="#f2f2f0"/><text x="${X(1)}" y="${b-8}" text-anchor="middle">safe zone</text><path d="M${line(q=>q)}" stroke="#bbb" stroke-width="2" stroke-dasharray="5 4" fill="none"/><path d="M${line(q=>Math.min(q,1.2))}" stroke="#257de0" stroke-width="3" fill="none"/><text x="${X(1.52)}" y="${Y(1.72)}" text-anchor="end">Without the clip</text><text x="${r}" y="${Y(1.2)-9}" text-anchor="end">With the clip</text><circle cx="${X(v)}" cy="${Y(c)}" r="7" fill="#257de0" stroke="#fff" stroke-width="2"/>${[.5,.8,1,1.2,1.5].map(q=>`<text x="${X(q)}" y="${b+18}" text-anchor="middle">${q}×</text>`).join('')}<text x="${(l+r)/2}" y="${b+38}" text-anchor="middle">How likely the good action is, compared with before</text></svg>`;$('csay').textContent=v>1.2?`${v.toFixed(2)}× as likely: past the clip. Pushing further earns nothing more.`:v<1?`${v.toFixed(2)}× as likely: a good action became less likely, so PPO pushes it back up.`:`${v.toFixed(2)}× as likely: still inside the limit, so PPO keeps pushing.`};$('ratio').oninput=draw;const ro=new ResizeObserver(draw);ro.observe($('clip'))}
-$('hyp').innerHTML=[['Decisions per round','256 robots × 24 steps = 6,144'],['Reuse of each round','Up to 5 passes, in 4 batches of 1,536, stopping early if the network changes too much'],['Clip range','0.2'],['Looking ahead (gamma)','0.99: points 1 second away still count for about 60%'],['Advantage smoothing (lambda)','0.95'],['Learning rate','0.0005 at first, falling as it learned'],['Exploration','Random noise on every action, shrinking as it learned, from 0.74 to 0.23'],['Critic','A second network of the same shape, used only in training']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
-$('oth').innerHTML=[['Jumping','No extra inputs. Points for height and air time near an obstacle'],['Steering','Extra inputs: the forward, sideways and turning speed you ask for'],['Crawling','Extra inputs: distance to the next bar, its height, and where it ends'],['Backflip','Extra inputs: a timer and how far it has turned. Practice began in weak gravity'],['Solving a maze','A second small network sees 24 laser distances, remembers where it has been, and gives the steering brain its orders'],['Camera','Loses the 48 ground heights and gets a 16 × 12 depth picture and a memory. Learned by copying this walker'],['Ready for reality','Same inputs as steering, but noisy, late and different for every robot']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+        // ---------- toy PPO: real PPO on one action. The learner sees only sampled scores ----------
+        {
+          const hill = (x) =>
+              Math.exp(-((x - 1.7) ** 2) / 0.55) + 0.45 * Math.exp(-((x + 1.6) ** 2) / 0.35),
+            X = (x) => 40 + ((x + 4) / 8) * (toyW - 60);
+          let toyW = 600,
+            m,
+            ls,
+            old,
+            S = [],
+            round,
+            clip = true,
+            timer = null;
+          const pdf = (x, m, s) => Math.exp(-(((x - m) / s) ** 2) / 2) / s / 2.5066,
+            N = () =>
+              Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+          let bad = false;
+          const reset = () => {
+            m = bad ? -1.4 : -0.1;
+            ls = Math.log(bad ? 0.5 : 1.15);
+            old = null;
+            S = [];
+            round = 0;
+            draw(
+              bad
+                ? 'It starts on the left and barely explores, so it has never seen the big hill.'
+                : 'It starts with no idea, so its choices are spread out.',
+            );
+          };
+          function step() {
+            const s0 = Math.exp(ls),
+              m0 = m;
+            old = [m0, s0];
+            S = Array.from({ length: 48 }, () => {
+              const x = m0 + s0 * N();
+              return { x, r: hill(x) };
+            });
+            const av = S.reduce((a, b) => a + b.r, 0) / 48,
+              sd = Math.sqrt(S.reduce((a, b) => a + (b.r - av) ** 2, 0) / 48) + 1e-6;
+            S.forEach((p) => (p.A = (p.r - av) / sd));
+            for (let k = 0; k < 60; k++) {
+              let gm = 0,
+                gs = 0;
+              const s = Math.exp(ls);
+              for (const p of S) {
+                const q = pdf(p.x, m, s) / pdf(p.x, m0, s0);
+                if (clip && ((p.A > 0 && q > 1.2) || (p.A < 0 && q < 0.8))) continue;
+                const w = p.A * Math.min(q, 50),
+                  d = (p.x - m) / s;
+                gm += w * d;
+                gs += w * (d * d - 1);
+              }
+              m += (0.04 * s * gm) / 48;
+              ls = Math.max(-2.1, Math.min(1.2, ls + 0.02 * Math.max(-9, Math.min(9, gs / 48))));
+            }
+            round++;
+            const s = Math.exp(ls);
+            draw(
+              `Round ${round}: average score ${av.toFixed(2)}. ${Math.abs(m - 1.7) < 0.35 && s < 0.5 ? 'It has found the top of the big hill, and explores less because it is sure.' : Math.abs(m + 1.6) < 0.4 && s < 0.45 ? 'It is happy on the small hill and no longer tries anything else. Our robot did the same when it first "learned" to get up by lying still.' : clip ? `It moved ${Math.abs(m - m0).toFixed(1)} towards what worked, and no further.` : `Without clipping it jumped ${Math.abs(m - m0).toFixed(1)} in one round. In a toy this easy that is quicker. With 12 joints and 60,000 weights, a leap like that can wreck a walk that already works.`}`,
+            );
+          }
+          function draw(t) {
+            toyW = $('toy').clientWidth || 600;
+            const b = 225,
+              y = (v) => b - v * 150,
+              P = (f, k) =>
+                Array.from({ length: 121 }, (_, i) => {
+                  const x = -4 + i / 15;
+                  return `${X(x).toFixed(1)} ${(b - Math.min(205, f(x) * k)).toFixed(1)}`;
+                }).join('L');
+            $('toy').innerHTML =
+              `<svg role="img" aria-label="A hill of points, and the learner's choices"><path d="M${X(-4)} ${b}L${P(hill, 150)}L${X(4)} ${b}Z" fill="#e9e9e9"/><line x1="${X(-4)}" x2="${X(4)}" y1="${b}" y2="${b}" stroke="#bbb"/><text x="${X(2.35)}" y="${y(0.75)}" text-anchor="start">Most points here</text>${old ? `<path d="M${P((x) => pdf(x, ...old), 52)}" fill="none" stroke="#aaa" stroke-width="2"/>` : ''}<path d="M${P((x) => pdf(x, m, Math.exp(ls)), 52)}" fill="none" stroke="#191919" stroke-width="2.5"/>${S.filter(
+                (p) => Math.abs(p.x) < 4,
+              )
+                .map(
+                  (p) =>
+                    `<circle cx="${X(p.x)}" cy="${b + 14 + (p.A > 0 ? 0 : 11)}" r="4.5" fill="${p.A > 0 ? '#257de0' : '#f47230'}" fill-opacity=".75"/>`,
+                )
+                .join(
+                  '',
+                )}<text x="${X(0)}" y="${b + 44}" text-anchor="middle">The action it chooses</text></svg>`;
+            $('tsay').textContent = t;
+          }
+          const stop = () => {
+            clearInterval(timer);
+            timer = null;
+            press($('tauto'), 0);
+          };
+          $('tstep').onclick = step;
+          $('treset').onclick = () => {
+            stop();
+            reset();
+          };
+          $('tauto').onclick = () => {
+            if (timer) return stop();
+            press($('tauto'), 1);
+            step();
+            timer = setInterval(() => {
+              step();
+              if (round > 24) stop();
+            }, 700);
+          };
+          $('tbad').onclick = () => {
+            bad = !bad;
+            press($('tbad'), bad);
+            stop();
+            reset();
+          };
+          $('tclip').onclick = () => {
+            clip = !clip;
+            press($('tclip'), clip);
+            $('tclip').textContent = clip ? 'Clipping on' : 'Clipping off';
+            stop();
+            reset();
+          };
+          const ro = new ResizeObserver(() => draw($('tsay').textContent));
+          reset();
+          ro.observe($('toy'));
+        }
+        {
+          const draw = () => {
+            const W = $('clip').clientWidth || 600,
+              v = +$('ratio').value,
+              l = 44,
+              r = W - 12,
+              t = 14,
+              b = 180,
+              X = (q) => l + ((q - 0.4) / 1.4) * (r - l),
+              Y = (u) => b - ((u - 0.3) / 1.6) * (b - t),
+              line = (f) => [0.4, 0.8, 1.2, 1.8].map((q) => X(q) + ' ' + Y(f(q))).join('L'),
+              c = Math.min(v, 1.2);
+            $('clip').innerHTML =
+              `<svg role="img" aria-label="PPO's gain against how much more likely the action becomes"><rect x="${X(0.8)}" y="${t}" width="${X(1.2) - X(0.8)}" height="${b - t}" fill="#f2f2f0"/><text x="${X(1)}" y="${b - 8}" text-anchor="middle">safe zone</text><path d="M${line((q) => q)}" stroke="#bbb" stroke-width="2" stroke-dasharray="5 4" fill="none"/><path d="M${line((q) => Math.min(q, 1.2))}" stroke="#257de0" stroke-width="3" fill="none"/><text x="${X(1.52)}" y="${Y(1.72)}" text-anchor="end">Without the clip</text><text x="${r}" y="${Y(1.2) - 9}" text-anchor="end">With the clip</text><circle cx="${X(v)}" cy="${Y(c)}" r="7" fill="#257de0" stroke="#fff" stroke-width="2"/>${[0.5, 0.8, 1, 1.2, 1.5].map((q) => `<text x="${X(q)}" y="${b + 18}" text-anchor="middle">${q}×</text>`).join('')}<text x="${(l + r) / 2}" y="${b + 38}" text-anchor="middle">How likely the good action is, compared with before</text></svg>`;
+            $('csay').textContent =
+              v > 1.2
+                ? `${v.toFixed(2)}× as likely: past the clip. Pushing further earns nothing more.`
+                : v < 1
+                  ? `${v.toFixed(2)}× as likely: a good action became less likely, so PPO pushes it back up.`
+                  : `${v.toFixed(2)}× as likely: still inside the limit, so PPO keeps pushing.`;
+          };
+          $('ratio').oninput = draw;
+          const ro = new ResizeObserver(draw);
+          ro.observe($('clip'));
+        }
+        $('hyp').innerHTML = [
+          ['Decisions per round', '256 robots × 24 steps = 6,144'],
+          [
+            'Reuse of each round',
+            'Up to 5 passes, in 4 batches of 1,536, stopping early if the network changes too much',
+          ],
+          ['Clip range', '0.2'],
+          ['Looking ahead (gamma)', '0.99: points 1 second away still count for about 60%'],
+          ['Advantage smoothing (lambda)', '0.95'],
+          ['Learning rate', '0.0005 at first, falling as it learned'],
+          [
+            'Exploration',
+            'Random noise on every action, shrinking as it learned, from 0.74 to 0.23',
+          ],
+          ['Critic', 'A second network of the same shape, used only in training'],
+        ]
+          .map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`)
+          .join('');
+        $('oth').innerHTML = [
+          ['Jumping', 'No extra inputs. Points for height and air time near an obstacle'],
+          ['Steering', 'Extra inputs: the forward, sideways and turning speed you ask for'],
+          ['Crawling', 'Extra inputs: distance to the next bar, its height, and where it ends'],
+          [
+            'Backflip',
+            'Extra inputs: a timer and how far it has turned. Practice began in weak gravity',
+          ],
+          [
+            'Solving a maze',
+            'A second small network sees 24 laser distances, remembers where it has been, and gives the steering brain its orders',
+          ],
+          [
+            'Camera',
+            'Loses the 48 ground heights and gets a 16 × 12 depth picture and a memory. Learned by copying this walker',
+          ],
+          [
+            'Ready for reality',
+            'Same inputs as steering, but noisy, late and different for every robot',
+          ],
+        ]
+          .map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`)
+          .join('');
 
-(async()=>{try{
-const T=await import('./three.module.js'),L=await import('./lab-sim.js'),S=await import('./learn-sim.js'),{GROUPS,REWARDS,groupOf,joints}=S,{default:load}=await import('./mujoco.js'),{default:mesh}=await import('./dog-mesh.js'),{default:walk}=await import('./brains/walk-original.js');
-const get=async(u,t='json')=>{const r=await fetch(u);if(!r.ok)throw Error(u+' '+r.status);return r[t]()};
-const [wasm,xml,xml2,parts,hist,abl,raw,minute]=await Promise.all([get('mujoco.wasm','arrayBuffer'),get('robot.xml','text'),get('robot-load.xml','text'),get('dog.json'),get('training.json'),get('senses.json'),get('brain-untrained.json'),get('brain-minute.json')]);
-const nets={full:L.unpack(walk),minute:{kind:'mlp',layers:minute},raw:{kind:'mlp',layers:raw}},brains={walk:nets.full},mj=await load({wasmBinary:new Uint8Array(wasm)}),lab=new S.Study(mj,xml,xml2,brains);
-// ---------- 3D ----------
-const bin=Uint8Array.from(atob(mesh),c=>c.charCodeAt(0)).buffer,ren=new T.WebGLRenderer({canvas:$('cv'),antialias:true});ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;ren.setPixelRatio(Math.min(devicePixelRatio,2));
-const sc=new T.Scene();sc.background=new T.Color(0xe9ecef);sc.fog=new T.Fog(0xe9ecef,6,16);const cam=new T.PerspectiveCamera(36,1,.05,60);cam.up.set(0,0,1);sc.add(new T.HemisphereLight(0xffffff,0xb9b9b9,1.9));const sun=new T.DirectionalLight(0xffffff,2.2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:.5,far:14});sun.shadow.normalBias=.012;sc.add(sun,sun.target);
-const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.6,...o}),floor=new T.Mesh(new T.PlaneGeometry(120,120),mat(0xf3f4f5,{roughness:1}));floor.receiveShadow=true;floor.position.z=-.003;sc.add(floor);const grid=new T.GridHelper(120,240,0xcfd4d8,0xdde1e4);grid.rotation.x=Math.PI/2;sc.add(grid);
-const NB=['world','base'];for(const l of['FL','FR','RL','RR'])for(const p of['hip','thigh','calf'])NB.push(l+'_'+p);const bodies=NB.map(()=>{const o=new T.Group();sc.add(o);return o}),skin=[];
-for(const p of parts){const a=new T.BufferGeometry();a.setAttribute('position',new T.BufferAttribute(new Float32Array(bin,p.v[0],p.v[1]*3),3));a.setIndex(new T.BufferAttribute(new Uint32Array(bin,p.f[0],p.f[1]*3),1));const b=a.toNonIndexed();b.computeVertexNormals();const v=(p.rgba[0]+p.rgba[1]+p.rgba[2])/3,M=mat(v<.1?0x33363b:v>.95?0xf4f4f2:0xb4bcc6,{side:T.DoubleSide,transparent:true});skin.push(M);const m=new T.Mesh(b,M);m.castShadow=true;bodies[NB.indexOf(p.body)].add(m)}
-const obs=new T.Group(),over=new T.Group();sc.add(obs,over);const glow=c=>new T.MeshBasicMaterial({color:c,depthTest:false,transparent:true}),top=m=>{m.renderOrder=9;m.frustumCulled=false;over.add(m);return m};
-const ball=new T.SphereGeometry(1,18,12),jb=joints.map(()=>top(new T.Mesh(ball,glow(0xffffff)))),jr=joints.map(()=>top(new T.Mesh(new T.TorusGeometry(1,.09,8,36),glow(0xffffff)))),fb=[0,1,2,3].map(()=>top(new T.Mesh(ball,glow(HUE.clock)))),gd=Array.from({length:48},()=>top(new T.Mesh(ball,glow(HUE.ground)))),gl=top(new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(288),3)),new T.LineBasicMaterial({color:HUE.ground,transparent:true,opacity:.28,depthTest:false})));
-const arrow=c=>{const g=new T.Group(),a=new T.Mesh(new T.CylinderGeometry(.011,.011,1,12),glow(c)),b=new T.Mesh(new T.ConeGeometry(.032,.08,16),glow(c));a.renderOrder=b.renderOrder=9;a.frustumCulled=b.frustumCulled=false;g.add(a,b);over.add(g);g.set=(o,d,len)=>{g.visible=len>.02;if(!g.visible)return;g.position.copy(o);g.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.clone().normalize());a.scale.y=len;a.position.y=len/2;b.position.y=len+.03};return g},aS=arrow(HUE.speed),aU=arrow(HUE.balance),aH=arrow(HUE.lane),imu=top(new T.Mesh(ball,glow(HUE.balance))),ring=top(new T.Mesh(new T.TorusGeometry(.17,.006,8,60),glow(HUE.balance))),lane=top(new T.Mesh(new T.PlaneGeometry(6,.02),glow(HUE.lane))),off=top(new T.Mesh(new T.BoxGeometry(.015,1,.015),glow(HUE.lane)));
-// ---------- state ----------
-let G='ground',one=null,who='full',scene='stairs',paused=false,slow=false,ready=false,wait=0,prev,cur,acc=0,last=0,cx=0,az=-1.0,elv=.3,drag=null,seed=5;const DIAL={flat:.02,hurdles:.12,blocks:.1,stairs:.1};
-const pose=()=>({p:Float32Array.from(lab.data.xpos),q:Float32Array.from(lab.data.xquat)});
-function go(fresh=true){if(fresh)seed=Math.random()*1e9|0;brains.walk=nets[who];lab.start({scene:scene==='flat'?'hurdles':scene,dial:DIAL[scene],brain:'walk'},seed);obs.clear();lab.boxes.forEach((b,i)=>{const m=new T.Mesh(new T.BoxGeometry(b.hx*2,b.hy*2,b.h),mat(i%2?0xa9b4c0:0xb7c1cc));m.position.set(b.x,b.y,b.h/2);m.castShadow=m.receiveShadow=true;obs.add(m)});prev=cur=pose();acc=0;wait=0;cx=0;avg=null;ready=true;caption()}
-let avg=null;
-const mk=(host,items,val,on)=>{const B=items.map(([v,n])=>{const b=el('button',{textContent:n,onclick:()=>{on(v);B.forEach((x,i)=>press(x,items[i][0]===v))}});press(b,v===val);return b});host.append(...B);return B};
-const C=$('ctl');mk(C,[['stairs','Stairs'],['hurdles','Hurdles'],['blocks','Blocks'],['flat','Nearly flat']],scene,v=>{scene=v;go()});const pb=el('button',{textContent:'Pause',onclick:()=>press(pb,paused=!paused)}),sb=el('button',{textContent:'Slow motion',onclick:()=>press(sb,slow=!slow)});press(pb,0);press(sb,0);C.append(pb,sb);
-mk($('who'),[['raw','Untrained'],['minute','After 1 minute'],['full','Fully trained']],who,v=>{who=v;go(false)});
-// ---------- senses ----------
-const gb=GROUPS.map(g=>{const b=el('button',{className:'g'},Object.assign(el('i'),{style:`background:${HUE[g.id]}`}),el('span',{},g.name,el('small',{textContent:g.part})),el('em',{textContent:g.n}));b.onclick=()=>pick(g.id);return b});$('groups').append(...gb);
-function pick(id,i=null){G=id;one=i;gb.forEach((b,k)=>press(b,GROUPS[k].id===id));const g=GROUPS.find(g=>g.id===id);$('why').replaceChildren(el('p',{},el('b',{textContent:g.name+': '}),g.what),el('p',{},el('b',{textContent:'On a real robot: '}),g.real));caption();label()}
-function caption(){const g=GROUPS.find(g=>g.id===G),o=[...lab.off].map(id=>GROUPS.find(g=>g.id===id).name.toLowerCase());$('ct').textContent=o.length?`Switched off: ${o.join(', ')}`:g.name;$('cs').textContent=o.length?'Watch how it copes':`${g.n} of the 97 inputs. ${g.part}.`}
-const val=i=>{const g=groupOf(i),k=i-g.from,o=lab.obs[i],m=Array.isArray(g.k)?g.k[k]:g.k,u=Array.isArray(g.unit)?g.unit[k]:g.unit;return g.id==='ground'?`${Math.round((o/5+.3)*100)} cm below the body's centre`:`${(o*m).toFixed(2)}${u?' '+u:''}`};
-const label=()=>{const i=one;if(i==null||!lab.obs){$('one').textContent='';return}const g=groupOf(i);$('one').textContent=`Input ${i+1}: ${g.labels[i-g.from]}, ${val(i)}`};
-const bc=$('bars'),bx=bc.getContext('2d');const at=e=>{const r=bc.getBoundingClientRect();return Math.max(0,Math.min(96,Math.floor((e.clientX-r.left)/r.width*97)))};bc.onpointermove=bc.onpointerdown=e=>{const i=at(e);pick(groupOf(i).id,i)};
-function bars(){const d=devicePixelRatio||1,W=bc.clientWidth,H=150;if(bc.width!==Math.round(W*d)){bc.width=Math.round(W*d);bc.height=H*d}bx.setTransform(d,0,0,d,0,0);bx.clearRect(0,0,W,H);const w=W/97,y=68;bx.fillStyle='#ddd';bx.fillRect(0,y,W,1);lab.obs.forEach((v,i)=>{const g=groupOf(i),h=Math.max(-62,Math.min(62,Math.sign(v)*Math.sqrt(Math.abs(v))*30));bx.globalAlpha=g.id===G?1:.45;bx.fillStyle=HUE[g.id];bx.fillRect(i*w+.5,h>0?y-h:y,Math.max(1,w-1),Math.max(1,Math.abs(h)));if(i===one){bx.globalAlpha=1;bx.strokeStyle='#191919';bx.lineWidth=2;bx.strokeRect(i*w-1,3,w+2,130)}});bx.globalAlpha=1;for(const g of GROUPS){bx.fillStyle=HUE[g.id];bx.fillRect(g.from*w+.5,140,g.n*w-1,7)}}
-// ---------- switch-off ----------
-const ob=GROUPS.map(g=>{const b=el('button',{textContent:g.name,onclick:()=>{lab.off.has(g.id)?lab.off.delete(g.id):lab.off.add(g.id);press(b,lab.off.has(g.id));caption()}});press(b,0);return b});$('offs').append(...ob,el('button',{textContent:'All back on',onclick:()=>{lab.off.clear();ob.forEach(b=>press(b,0));caption()}}));
-$('abl').innerHTML=[['none','Nothing off','#191919'],...GROUPS.map(g=>[g.id,g.name,HUE[g.id]])].sort((a,b)=>a[0]==='none'?-1:b[0]==='none'?1:abl.finished[a[0]]-abl.finished[b[0]]).map(([k,n,c])=>`<div class="ab"><span>${n}</span><div><i style="width:${abl.finished[k]}%;background:${c}"></i></div><b>${abl.finished[k]}%</b></div>`).join('');
-$('abn').textContent=`${abl.runs} real runs for each bar, on ${abl.courses}. A low bar means this network leans on that sense. It doesn't prove the sense is essential: a network trained without it from the start might manage.`;
-// ---------- network ----------
-const NC=[['n0',49,2],['n1',64,4],['n2',64,2],['n3',12,1]].map(([i,c,r])=>{const k=$(i);k.width=c;k.height=r;return[k.getContext('2d'),c,r]});
-function heat(tr){tr.forEach((v,k)=>{const [x,c,r]=NC[k],im=x.createImageData(c,r),s=k===1||k===2?1.2:1.5;for(let i=0;i<c*r;i++){const q=i<v.length?Math.max(-1,Math.min(1,v[i]/s)):0,t=Math.abs(q),a=q<0?[37,125,224]:[244,114,48];for(let j=0;j<3;j++)im.data[4*i+j]=248+(a[j]-248)*t;im.data[4*i+3]=i<v.length?255:0}x.putImageData(im,0,0)})}
-$('mot').innerHTML=S.LEG.map((l,i)=>`<div><h3>${l}</h3>${['Hip','Thigh','Knee'].map((j,k)=>`<div><span>${j}</span><svg viewBox="0 0 100 14" preserveAspectRatio="none"><rect y="6" width="100" height="2" fill="#ddd"/><rect id="mt${i*3+k}" y="0" width="1.6" height="14" fill="#191919"/><rect id="mq${i*3+k}" y="3" width="5" height="8" rx="2" fill="${HUE.angles}"/></svg></div>`).join('')}</div>`).join('');
-const RNG=[[-.9,.9],[-.4,2.6],[-2.8,-.7]],HOME=[0,.9,-1.8],SC=[.2,.45,.45];function motors(){for(let i=0;i<12;i++){const [a,b]=RNG[i%3],f=v=>Math.max(0,Math.min(97,(v-a)/(b-a)*100));$('mt'+i).setAttribute('x',f(HOME[i%3]+SC[i%3]*lab.act[i]));$('mq'+i).setAttribute('x',f(lab.data.qpos[7+i])-1.7)}}
-// ---------- reward ----------
-$('rew').innerHTML=REWARDS.map(([k,n])=>`<div class="rw"><span>${n}</span><svg viewBox="0 0 100 16" preserveAspectRatio="none"><rect x="40" width=".5" height="16" fill="#999"/><rect id="r_${k}" y="2" height="12"/></svg><b id="v_${k}"></b></div>`).join('');
-function score(){if(!lab.points)return;avg??={...lab.points};let t=0;for(const [k] of REWARDS){avg[k]+=(lab.points[k]-avg[k])*.12;const v=avg[k],w=Math.min(v<0?39:59,Math.abs(v)*28),r=$('r_'+k);t+=v;r.setAttribute('x',v<0?40-w:40.5);r.setAttribute('width',w);r.setAttribute('fill',v<0?'#ec4647':'#257de0');$('v_'+k).textContent=(Math.abs(v)<.005?0:v).toFixed(2)}$('tot').textContent=t.toFixed(1)}
-// ---------- training curve ----------
-{const H=hist.walk,host=$('curve'),cs=['#257de0','#f47230','#00b894'],tip=el('div',{id:'tip',hidden:true});$('ck').innerHTML=H.lines.map((l,i)=>`<span><i style="background:${cs[i]};height:3px;vertical-align:4px"></i>${l[0]}</span>`).join('');const draw=()=>{const W=host.clientWidth,l=44,r=W-8,t=10,b=226,mx=Math.max(...H.lines[0][1].flat().map(p=>p[0])),X=x=>l+x/mx*(r-l),Y=y=>b-y/100*(b-t);host.innerHTML=`<svg role="img" aria-label="Training difficulty over time">${[0,25,50,75,100].map(v=>`<line x1="${l}" x2="${r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6e6e6"/><text x="${l-7}" y="${Y(v)+5}" text-anchor="end">${v}%</text>`).join('')}${H.cuts.map(c=>`<line x1="${X(c)}" x2="${X(c)}" y1="${t}" y2="${b}" stroke="#999" stroke-dasharray="4 3"/>`).join('')}${H.lines.map((q,i)=>q[1].map(s=>`<path fill="none" stroke="${cs[i]}" stroke-width="2" d="M${s.map(p=>X(p[0])+' '+Y(p[1])).join('L')}"/>`).join('')).join('')}${[0,5,10,15].map(v=>`<text x="${X(v)}" y="${b+19}" text-anchor="middle">${v}</text>`).join('')}<text x="${(l+r)/2}" y="${b+40}" text-anchor="middle">Million decisions practised</text><line id="cx" y1="${t}" y2="${b}" stroke="#666" visibility="hidden"/></svg>`;host.append(tip);host.onpointermove=e=>{const m=(e.clientX-host.getBoundingClientRect().left-l)/(r-l)*mx,F=H.lines[0][1].flat(),n=F.reduce((a,p)=>Math.abs(p[0]-m)<Math.abs(a-m)?p[0]:a,F[0][0]),cx=$('cx');cx.setAttribute('x1',X(n));cx.setAttribute('x2',X(n));cx.setAttribute('visibility','visible');tip.hidden=false;tip.replaceChildren(el('div',{className:'dim',textContent:n+' million'}),...H.lines.map(q=>el('div',{textContent:`${q[0]}: ${Math.round(q[1].flat().find(p=>p[0]===n)?.[1]??0)}%`})));tip.style.left=Math.min(X(n)+10,W-tip.offsetWidth-2)+'px'};host.onpointerleave=()=>{tip.hidden=true;$('cx').setAttribute('visibility','hidden')}};const ro=new ResizeObserver(draw);ro.observe(host)}
-// ---------- draw ----------
-const cv=$('cv');cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!drag)return;az-=(e.clientX-drag[0])*.008;elv=Math.min(1.4,Math.max(.06,elv+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY]};cv.onpointerup=cv.onpointercancel=()=>drag=null;
-let dist=2.1;const rs=()=>{const w=$('stage').clientWidth,h=$('stage').clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dist=w<h?2.7:2.35};const ro=new ResizeObserver(rs);ro.observe($('stage'));rs();
-const tags=Array.from({length:6},()=>{const t=el('div',{className:'tag',hidden:true});$('tags').append(t);return t}),V=(x,y,z)=>new T.Vector3(x,y,z);function tag(k,text,p,c){const t=tags[k];if(!text){t.hidden=true;return}const v=p.clone().project(cam),w=$('stage').clientWidth,h=$('stage').clientHeight;t.hidden=v.z>1||Math.abs(v.x)>1.05;if(t.textContent!==text)t.textContent=text;t.style.borderColor=c;const x=Math.max(4,Math.min(w-t.offsetWidth-4,(v.x+1)/2*w+12)),y=(1-v.y)/2*h-14;t.style.transform=`translate(${x}px,${y}px)`}
-const qa=new T.Quaternion,qb=new T.Quaternion;let tk=0;
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!ready)return;
-if(!paused){acc+=dt*(slow?.2:1);while(acc>=.02){acc-=.02;prev=cur;lab.step();cur=pose();if(lab.state!=='running'&&(wait+=.02)>1.6)return go()}}
-const a=acc/.02;bodies.forEach((g,i)=>{if(!i)return;const k=i*3,j=i*4;g.position.set(...[0,1,2].map(n=>prev.p[k+n]+(cur.p[k+n]-prev.p[k+n])*a));qa.set(prev.q[j+1],prev.q[j+2],prev.q[j+3],prev.q[j]);qb.set(cur.q[j+1],cur.q[j+2],cur.q[j+3],cur.q[j]);g.quaternion.copy(qa.slerp(qb,a))});
-const B=bodies[1],b=B.position;cx+=(b.x-cx)*.12;const bz=.28+(L.heightAt(lab.boxes,b.x,b.y))*.6;cam.position.set(cx+.1+dist*Math.cos(elv)*Math.cos(az),dist*Math.cos(elv)*Math.sin(az),bz+dist*Math.sin(elv));cam.lookAt(cx+.1,0,bz);sun.position.set(cx-2,-3,6);sun.target.position.set(cx,0,0);grid.position.x=Math.round(cx);
-if(lab.obs){const o=lab.obs,on=id=>G===id,jg=['angles','jspeeds','last'].includes(G),g0={angles:11,jspeeds:23,last:35}[G];skin.forEach(m=>{const t=jg||on('balance')?.38:1;m.opacity+=(t-m.opacity)*.2;m.depthWrite=m.opacity>.9});
- jb.forEach((m,i)=>{m.visible=jr[i].visible=jg;if(!jg)return;const p=bodies[2+i].position,v=Math.min(1,Math.abs(o[g0+i])*(G==='angles'?1:.8)),sel=one===g0+i;m.position.copy(p);m.scale.setScalar(.014+.028*v);m.material.color.set(HUE[G]);jr[i].position.copy(p);jr[i].quaternion.copy(cam.quaternion);jr[i].scale.setScalar(sel?.06:.045);jr[i].material.color.set(sel?0x191919:HUE[G]);jr[i].material.opacity=sel?1:.6});
- const vel=lab.data.qvel,c0=b.clone();aS.visible=on('speed');if(on('speed')){const d=V(vel[0],vel[1],vel[2]);aS.set(c0.clone().add(V(0,0,.12)),d,d.length()*.55)}
- aU.visible=imu.visible=ring.visible=on('balance');if(on('balance')){imu.position.copy(c0);imu.scale.setScalar(.03);aU.set(c0,V(0,0,1),.32);ring.position.copy(c0);ring.quaternion.copy(B.quaternion)}
- lane.visible=off.visible=aH.visible=on('lane');if(on('lane')){const gz=L.heightAt(lab.boxes,b.x,0)+.006;lane.position.set(b.x+.4,0,gz);aH.set(V(b.x,b.y,b.z+.10),V(Math.cos(lab.yaw),Math.sin(lab.yaw),0),.6);off.position.set(b.x,b.y/2,gz);off.scale.y=Math.max(.002,Math.abs(b.y))}
- const gz=L.heightAt(lab.boxes,b.x,0),s=lab.data.sensordata,t=lab.clock0+lab.clock;fb.forEach((m,i)=>{m.visible=on('clock');if(!on('clock'))return;const ph=(2*t+[0,.5,.5,0][i])%1;m.position.set(s[3*i],s[3*i+1],s[3*i+2]);m.scale.setScalar(ph<.5?.05:.02);m.material.opacity=ph<.5?.95:.4});
- const P=gl.geometry.attributes.position;gl.visible=on('ground');gd.forEach((m,i)=>{m.visible=on('ground');if(!on('ground'))return;const [x,y,h]=lab.scan[i],sel=one===49+i;m.position.set(x,y,h+.008);m.scale.setScalar(sel?.026:.012);m.material.color.set(sel?0x191919:HUE.ground);P.setXYZ(2*i,b.x,b.y,b.z);P.setXYZ(2*i+1,x,y,h+.008)});if(on('ground'))P.needsUpdate=true;
- let n=0;const say=(x,p)=>tag(n++,x,p,HUE[G]);if(on('speed'))say(`${Math.hypot(vel[0],vel[1]).toFixed(1)} m/s`,c0.clone().add(V(.45,0,.2)));if(on('balance')){say('Up',c0.clone().add(V(0,0,.36)));say('Motion sensor',c0.clone().add(V(.02,0,-.03)))}if(on('lane')){say('Heading',V(b.x+.3,b.y,b.z+.18));say(`${Math.round(Math.abs(b.y)*100)} cm off centre`,V(b.x,0,gz+.01))}if(jg){if(one!=null&&one>=g0&&one<g0+12)say(joints[one-g0],bodies[2+one-g0].position);else['Hip','Thigh','Knee'].forEach((w,i)=>say('Front right '+w.toLowerCase(),bodies[5+i].position.clone().add(V(0,0,[.16,.03,0][i]))))}if(on('clock'))fb.forEach((m,i)=>{if(m.scale.x>.04)say('Lift this foot',m.position)});if(on('ground')){if(one!=null&&one>=49)say(`${Math.round((o[one]/5+.3)*100)} cm below`,gd[one-49].position);else say('48 ground points',gd[46].position)}while(n<6)tag(n++,'');
- if(++tk%3===0){bars();label();if(lab.state==='running'){heat(S.trace(brains.walk,o));motors();score()}}}
-ren.render(sc,cam)}
-pick('ground');go();window.__ready=1;window.__lab=lab;window.__pick=pick;requestAnimationFrame(t=>{last=t;frame(t)});
-}catch(e){console.error(e);$('ct').textContent='The live robot could not start';$('cs').textContent=e.message}})();
-}
-</script></body></html>
+        (async () => {
+          try {
+            const T = await import('./three.module.js'),
+              L = await import('./lab-sim.js'),
+              S = await import('./learn-sim.js'),
+              { GROUPS, REWARDS, groupOf, joints } = S,
+              { default: load } = await import('./mujoco.js'),
+              { default: mesh } = await import('./dog-mesh.js'),
+              { default: walk } = await import('./brains/walk-original.js');
+            const get = async (u, t = 'json') => {
+              const r = await fetch(u);
+              if (!r.ok) throw Error(u + ' ' + r.status);
+              return r[t]();
+            };
+            const [wasm, xml, xml2, parts, hist, abl, raw, minute] = await Promise.all([
+              get('mujoco.wasm', 'arrayBuffer'),
+              get('robot.xml', 'text'),
+              get('robot-load.xml', 'text'),
+              get('dog.json'),
+              get('training.json'),
+              get('senses.json'),
+              get('brain-untrained.json'),
+              get('brain-minute.json'),
+            ]);
+            const nets = {
+                full: L.unpack(walk),
+                minute: { kind: 'mlp', layers: minute },
+                raw: { kind: 'mlp', layers: raw },
+              },
+              brains = { walk: nets.full },
+              mj = await load({ wasmBinary: new Uint8Array(wasm) }),
+              lab = new S.Study(mj, xml, xml2, brains);
+            // ---------- 3D ----------
+            const bin = Uint8Array.from(atob(mesh), (c) => c.charCodeAt(0)).buffer,
+              ren = new T.WebGLRenderer({ canvas: $('cv'), antialias: true });
+            ren.shadowMap.enabled = true;
+            ren.shadowMap.type = T.PCFSoftShadowMap;
+            ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+            const sc = new T.Scene();
+            sc.background = new T.Color(0xe9ecef);
+            sc.fog = new T.Fog(0xe9ecef, 6, 16);
+            const cam = new T.PerspectiveCamera(36, 1, 0.05, 60);
+            cam.up.set(0, 0, 1);
+            sc.add(new T.HemisphereLight(0xffffff, 0xb9b9b9, 1.9));
+            const sun = new T.DirectionalLight(0xffffff, 2.2);
+            sun.castShadow = true;
+            sun.shadow.mapSize.set(2048, 2048);
+            Object.assign(sun.shadow.camera, {
+              left: -3,
+              right: 3,
+              top: 3,
+              bottom: -3,
+              near: 0.5,
+              far: 14,
+            });
+            sun.shadow.normalBias = 0.012;
+            sc.add(sun, sun.target);
+            const mat = (c, o = {}) =>
+                new T.MeshStandardMaterial({ color: c, roughness: 0.6, ...o }),
+              floor = new T.Mesh(new T.PlaneGeometry(120, 120), mat(0xf3f4f5, { roughness: 1 }));
+            floor.receiveShadow = true;
+            floor.position.z = -0.003;
+            sc.add(floor);
+            const grid = new T.GridHelper(120, 240, 0xcfd4d8, 0xdde1e4);
+            grid.rotation.x = Math.PI / 2;
+            sc.add(grid);
+            const NB = ['world', 'base'];
+            for (const l of ['FL', 'FR', 'RL', 'RR'])
+              for (const p of ['hip', 'thigh', 'calf']) NB.push(l + '_' + p);
+            const bodies = NB.map(() => {
+                const o = new T.Group();
+                sc.add(o);
+                return o;
+              }),
+              skin = [];
+            for (const p of parts) {
+              const a = new T.BufferGeometry();
+              a.setAttribute(
+                'position',
+                new T.BufferAttribute(new Float32Array(bin, p.v[0], p.v[1] * 3), 3),
+              );
+              a.setIndex(new T.BufferAttribute(new Uint32Array(bin, p.f[0], p.f[1] * 3), 1));
+              const b = a.toNonIndexed();
+              b.computeVertexNormals();
+              const v = (p.rgba[0] + p.rgba[1] + p.rgba[2]) / 3,
+                M = mat(v < 0.1 ? 0x33363b : v > 0.95 ? 0xf4f4f2 : 0xb4bcc6, {
+                  side: T.DoubleSide,
+                  transparent: true,
+                });
+              skin.push(M);
+              const m = new T.Mesh(b, M);
+              m.castShadow = true;
+              bodies[NB.indexOf(p.body)].add(m);
+            }
+            const obs = new T.Group(),
+              over = new T.Group();
+            sc.add(obs, over);
+            const glow = (c) =>
+                new T.MeshBasicMaterial({ color: c, depthTest: false, transparent: true }),
+              top = (m) => {
+                m.renderOrder = 9;
+                m.frustumCulled = false;
+                over.add(m);
+                return m;
+              };
+            const ball = new T.SphereGeometry(1, 18, 12),
+              jb = joints.map(() => top(new T.Mesh(ball, glow(0xffffff)))),
+              jr = joints.map(() =>
+                top(new T.Mesh(new T.TorusGeometry(1, 0.09, 8, 36), glow(0xffffff))),
+              ),
+              fb = [0, 1, 2, 3].map(() => top(new T.Mesh(ball, glow(HUE.clock)))),
+              gd = Array.from({ length: 48 }, () => top(new T.Mesh(ball, glow(HUE.ground)))),
+              gl = top(
+                new T.LineSegments(
+                  new T.BufferGeometry().setAttribute(
+                    'position',
+                    new T.BufferAttribute(new Float32Array(288), 3),
+                  ),
+                  new T.LineBasicMaterial({
+                    color: HUE.ground,
+                    transparent: true,
+                    opacity: 0.28,
+                    depthTest: false,
+                  }),
+                ),
+              );
+            const arrow = (c) => {
+                const g = new T.Group(),
+                  a = new T.Mesh(new T.CylinderGeometry(0.011, 0.011, 1, 12), glow(c)),
+                  b = new T.Mesh(new T.ConeGeometry(0.032, 0.08, 16), glow(c));
+                a.renderOrder = b.renderOrder = 9;
+                a.frustumCulled = b.frustumCulled = false;
+                g.add(a, b);
+                over.add(g);
+                g.set = (o, d, len) => {
+                  g.visible = len > 0.02;
+                  if (!g.visible) return;
+                  g.position.copy(o);
+                  g.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize());
+                  a.scale.y = len;
+                  a.position.y = len / 2;
+                  b.position.y = len + 0.03;
+                };
+                return g;
+              },
+              aS = arrow(HUE.speed),
+              aU = arrow(HUE.balance),
+              aH = arrow(HUE.lane),
+              imu = top(new T.Mesh(ball, glow(HUE.balance))),
+              ring = top(new T.Mesh(new T.TorusGeometry(0.17, 0.006, 8, 60), glow(HUE.balance))),
+              lane = top(new T.Mesh(new T.PlaneGeometry(6, 0.02), glow(HUE.lane))),
+              off = top(new T.Mesh(new T.BoxGeometry(0.015, 1, 0.015), glow(HUE.lane)));
+            // ---------- state ----------
+            let G = 'ground',
+              one = null,
+              who = 'full',
+              scene = 'stairs',
+              paused = false,
+              slow = false,
+              ready = false,
+              wait = 0,
+              prev,
+              cur,
+              acc = 0,
+              last = 0,
+              cx = 0,
+              az = -1.0,
+              elv = 0.3,
+              drag = null,
+              seed = 5;
+            const DIAL = { flat: 0.02, hurdles: 0.12, blocks: 0.1, stairs: 0.1 };
+            const pose = () => ({
+              p: Float32Array.from(lab.data.xpos),
+              q: Float32Array.from(lab.data.xquat),
+            });
+            function go(fresh = true) {
+              if (fresh) seed = (Math.random() * 1e9) | 0;
+              brains.walk = nets[who];
+              lab.start(
+                { scene: scene === 'flat' ? 'hurdles' : scene, dial: DIAL[scene], brain: 'walk' },
+                seed,
+              );
+              obs.clear();
+              lab.boxes.forEach((b, i) => {
+                const m = new T.Mesh(
+                  new T.BoxGeometry(b.hx * 2, b.hy * 2, b.h),
+                  mat(i % 2 ? 0xa9b4c0 : 0xb7c1cc),
+                );
+                m.position.set(b.x, b.y, b.h / 2);
+                m.castShadow = m.receiveShadow = true;
+                obs.add(m);
+              });
+              prev = cur = pose();
+              acc = 0;
+              wait = 0;
+              cx = 0;
+              avg = null;
+              ready = true;
+              caption();
+            }
+            let avg = null;
+            const mk = (host, items, val, on) => {
+              const B = items.map(([v, n]) => {
+                const b = el('button', {
+                  textContent: n,
+                  onclick: () => {
+                    on(v);
+                    B.forEach((x, i) => press(x, items[i][0] === v));
+                  },
+                });
+                press(b, v === val);
+                return b;
+              });
+              host.append(...B);
+              return B;
+            };
+            const C = $('ctl');
+            mk(
+              C,
+              [
+                ['stairs', 'Stairs'],
+                ['hurdles', 'Hurdles'],
+                ['blocks', 'Blocks'],
+                ['flat', 'Nearly flat'],
+              ],
+              scene,
+              (v) => {
+                scene = v;
+                go();
+              },
+            );
+            const pb = el('button', {
+                textContent: 'Pause',
+                onclick: () => press(pb, (paused = !paused)),
+              }),
+              sb = el('button', {
+                textContent: 'Slow motion',
+                onclick: () => press(sb, (slow = !slow)),
+              });
+            press(pb, 0);
+            press(sb, 0);
+            C.append(pb, sb);
+            mk(
+              $('who'),
+              [
+                ['raw', 'Untrained'],
+                ['minute', 'After 1 minute'],
+                ['full', 'Fully trained'],
+              ],
+              who,
+              (v) => {
+                who = v;
+                go(false);
+              },
+            );
+            // ---------- senses ----------
+            const gb = GROUPS.map((g) => {
+              const b = el(
+                'button',
+                { className: 'g' },
+                Object.assign(el('i'), { style: `background:${HUE[g.id]}` }),
+                el('span', {}, g.name, el('small', { textContent: g.part })),
+                el('em', { textContent: g.n }),
+              );
+              b.onclick = () => pick(g.id);
+              return b;
+            });
+            $('groups').append(...gb);
+            function pick(id, i = null) {
+              G = id;
+              one = i;
+              gb.forEach((b, k) => press(b, GROUPS[k].id === id));
+              const g = GROUPS.find((g) => g.id === id);
+              $('why').replaceChildren(
+                el('p', {}, el('b', { textContent: g.name + ': ' }), g.what),
+                el('p', {}, el('b', { textContent: 'On a real robot: ' }), g.real),
+              );
+              caption();
+              label();
+            }
+            function caption() {
+              const g = GROUPS.find((g) => g.id === G),
+                o = [...lab.off].map((id) => GROUPS.find((g) => g.id === id).name.toLowerCase());
+              $('ct').textContent = o.length ? `Switched off: ${o.join(', ')}` : g.name;
+              $('cs').textContent = o.length
+                ? 'Watch how it copes'
+                : `${g.n} of the 97 inputs. ${g.part}.`;
+            }
+            const val = (i) => {
+              const g = groupOf(i),
+                k = i - g.from,
+                o = lab.obs[i],
+                m = Array.isArray(g.k) ? g.k[k] : g.k,
+                u = Array.isArray(g.unit) ? g.unit[k] : g.unit;
+              return g.id === 'ground'
+                ? `${Math.round((o / 5 + 0.3) * 100)} cm below the body's centre`
+                : `${(o * m).toFixed(2)}${u ? ' ' + u : ''}`;
+            };
+            const label = () => {
+              const i = one;
+              if (i == null || !lab.obs) {
+                $('one').textContent = '';
+                return;
+              }
+              const g = groupOf(i);
+              $('one').textContent = `Input ${i + 1}: ${g.labels[i - g.from]}, ${val(i)}`;
+            };
+            const bc = $('bars'),
+              bx = bc.getContext('2d');
+            const at = (e) => {
+              const r = bc.getBoundingClientRect();
+              return Math.max(0, Math.min(96, Math.floor(((e.clientX - r.left) / r.width) * 97)));
+            };
+            bc.onpointermove = bc.onpointerdown = (e) => {
+              const i = at(e);
+              pick(groupOf(i).id, i);
+            };
+            function bars() {
+              const d = devicePixelRatio || 1,
+                W = bc.clientWidth,
+                H = 150;
+              if (bc.width !== Math.round(W * d)) {
+                bc.width = Math.round(W * d);
+                bc.height = H * d;
+              }
+              bx.setTransform(d, 0, 0, d, 0, 0);
+              bx.clearRect(0, 0, W, H);
+              const w = W / 97,
+                y = 68;
+              bx.fillStyle = '#ddd';
+              bx.fillRect(0, y, W, 1);
+              lab.obs.forEach((v, i) => {
+                const g = groupOf(i),
+                  h = Math.max(-62, Math.min(62, Math.sign(v) * Math.sqrt(Math.abs(v)) * 30));
+                bx.globalAlpha = g.id === G ? 1 : 0.45;
+                bx.fillStyle = HUE[g.id];
+                bx.fillRect(
+                  i * w + 0.5,
+                  h > 0 ? y - h : y,
+                  Math.max(1, w - 1),
+                  Math.max(1, Math.abs(h)),
+                );
+                if (i === one) {
+                  bx.globalAlpha = 1;
+                  bx.strokeStyle = '#191919';
+                  bx.lineWidth = 2;
+                  bx.strokeRect(i * w - 1, 3, w + 2, 130);
+                }
+              });
+              bx.globalAlpha = 1;
+              for (const g of GROUPS) {
+                bx.fillStyle = HUE[g.id];
+                bx.fillRect(g.from * w + 0.5, 140, g.n * w - 1, 7);
+              }
+            }
+            // ---------- switch-off ----------
+            const ob = GROUPS.map((g) => {
+              const b = el('button', {
+                textContent: g.name,
+                onclick: () => {
+                  lab.off.has(g.id) ? lab.off.delete(g.id) : lab.off.add(g.id);
+                  press(b, lab.off.has(g.id));
+                  caption();
+                },
+              });
+              press(b, 0);
+              return b;
+            });
+            $('offs').append(
+              ...ob,
+              el('button', {
+                textContent: 'All back on',
+                onclick: () => {
+                  lab.off.clear();
+                  ob.forEach((b) => press(b, 0));
+                  caption();
+                },
+              }),
+            );
+            $('abl').innerHTML = [
+              ['none', 'Nothing off', '#191919'],
+              ...GROUPS.map((g) => [g.id, g.name, HUE[g.id]]),
+            ]
+              .sort((a, b) =>
+                a[0] === 'none'
+                  ? -1
+                  : b[0] === 'none'
+                    ? 1
+                    : abl.finished[a[0]] - abl.finished[b[0]],
+              )
+              .map(
+                ([k, n, c]) =>
+                  `<div class="ab"><span>${n}</span><div><i style="width:${abl.finished[k]}%;background:${c}"></i></div><b>${abl.finished[k]}%</b></div>`,
+              )
+              .join('');
+            $('abn').textContent =
+              `${abl.runs} real runs for each bar, on ${abl.courses}. A low bar means this network leans on that sense. It doesn't prove the sense is essential: a network trained without it from the start might manage.`;
+            // ---------- network ----------
+            const NC = [
+              ['n0', 49, 2],
+              ['n1', 64, 4],
+              ['n2', 64, 2],
+              ['n3', 12, 1],
+            ].map(([i, c, r]) => {
+              const k = $(i);
+              k.width = c;
+              k.height = r;
+              return [k.getContext('2d'), c, r];
+            });
+            function heat(tr) {
+              tr.forEach((v, k) => {
+                const [x, c, r] = NC[k],
+                  im = x.createImageData(c, r),
+                  s = k === 1 || k === 2 ? 1.2 : 1.5;
+                for (let i = 0; i < c * r; i++) {
+                  const q = i < v.length ? Math.max(-1, Math.min(1, v[i] / s)) : 0,
+                    t = Math.abs(q),
+                    a = q < 0 ? [37, 125, 224] : [244, 114, 48];
+                  for (let j = 0; j < 3; j++) im.data[4 * i + j] = 248 + (a[j] - 248) * t;
+                  im.data[4 * i + 3] = i < v.length ? 255 : 0;
+                }
+                x.putImageData(im, 0, 0);
+              });
+            }
+            $('mot').innerHTML = S.LEG.map(
+              (l, i) =>
+                `<div><h3>${l}</h3>${['Hip', 'Thigh', 'Knee'].map((j, k) => `<div><span>${j}</span><svg viewBox="0 0 100 14" preserveAspectRatio="none"><rect y="6" width="100" height="2" fill="#ddd"/><rect id="mt${i * 3 + k}" y="0" width="1.6" height="14" fill="#191919"/><rect id="mq${i * 3 + k}" y="3" width="5" height="8" rx="2" fill="${HUE.angles}"/></svg></div>`).join('')}</div>`,
+            ).join('');
+            const RNG = [
+                [-0.9, 0.9],
+                [-0.4, 2.6],
+                [-2.8, -0.7],
+              ],
+              HOME = [0, 0.9, -1.8],
+              SC = [0.2, 0.45, 0.45];
+            function motors() {
+              for (let i = 0; i < 12; i++) {
+                const [a, b] = RNG[i % 3],
+                  f = (v) => Math.max(0, Math.min(97, ((v - a) / (b - a)) * 100));
+                $('mt' + i).setAttribute('x', f(HOME[i % 3] + SC[i % 3] * lab.act[i]));
+                $('mq' + i).setAttribute('x', f(lab.data.qpos[7 + i]) - 1.7);
+              }
+            }
+            // ---------- reward ----------
+            $('rew').innerHTML = REWARDS.map(
+              ([k, n]) =>
+                `<div class="rw"><span>${n}</span><svg viewBox="0 0 100 16" preserveAspectRatio="none"><rect x="40" width=".5" height="16" fill="#999"/><rect id="r_${k}" y="2" height="12"/></svg><b id="v_${k}"></b></div>`,
+            ).join('');
+            function score() {
+              if (!lab.points) return;
+              avg ??= { ...lab.points };
+              let t = 0;
+              for (const [k] of REWARDS) {
+                avg[k] += (lab.points[k] - avg[k]) * 0.12;
+                const v = avg[k],
+                  w = Math.min(v < 0 ? 39 : 59, Math.abs(v) * 28),
+                  r = $('r_' + k);
+                t += v;
+                r.setAttribute('x', v < 0 ? 40 - w : 40.5);
+                r.setAttribute('width', w);
+                r.setAttribute('fill', v < 0 ? '#ec4647' : '#257de0');
+                $('v_' + k).textContent = (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
+              }
+              $('tot').textContent = t.toFixed(1);
+            }
+            // ---------- training curve ----------
+            {
+              const H = hist.walk,
+                host = $('curve'),
+                cs = ['#257de0', '#f47230', '#00b894'],
+                tip = el('div', { id: 'tip', hidden: true });
+              $('ck').innerHTML = H.lines
+                .map(
+                  (l, i) =>
+                    `<span><i style="background:${cs[i]};height:3px;vertical-align:4px"></i>${l[0]}</span>`,
+                )
+                .join('');
+              const draw = () => {
+                const W = host.clientWidth,
+                  l = 44,
+                  r = W - 8,
+                  t = 10,
+                  b = 226,
+                  mx = Math.max(...H.lines[0][1].flat().map((p) => p[0])),
+                  X = (x) => l + (x / mx) * (r - l),
+                  Y = (y) => b - (y / 100) * (b - t);
+                host.innerHTML = `<svg role="img" aria-label="Training difficulty over time">${[0, 25, 50, 75, 100].map((v) => `<line x1="${l}" x2="${r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6e6e6"/><text x="${l - 7}" y="${Y(v) + 5}" text-anchor="end">${v}%</text>`).join('')}${H.cuts.map((c) => `<line x1="${X(c)}" x2="${X(c)}" y1="${t}" y2="${b}" stroke="#999" stroke-dasharray="4 3"/>`).join('')}${H.lines.map((q, i) => q[1].map((s) => `<path fill="none" stroke="${cs[i]}" stroke-width="2" d="M${s.map((p) => X(p[0]) + ' ' + Y(p[1])).join('L')}"/>`).join('')).join('')}${[0, 5, 10, 15].map((v) => `<text x="${X(v)}" y="${b + 19}" text-anchor="middle">${v}</text>`).join('')}<text x="${(l + r) / 2}" y="${b + 40}" text-anchor="middle">Million decisions practised</text><line id="cx" y1="${t}" y2="${b}" stroke="#666" visibility="hidden"/></svg>`;
+                host.append(tip);
+                host.onpointermove = (e) => {
+                  const m = ((e.clientX - host.getBoundingClientRect().left - l) / (r - l)) * mx,
+                    F = H.lines[0][1].flat(),
+                    n = F.reduce(
+                      (a, p) => (Math.abs(p[0] - m) < Math.abs(a - m) ? p[0] : a),
+                      F[0][0],
+                    ),
+                    cx = $('cx');
+                  cx.setAttribute('x1', X(n));
+                  cx.setAttribute('x2', X(n));
+                  cx.setAttribute('visibility', 'visible');
+                  tip.hidden = false;
+                  tip.replaceChildren(
+                    el('div', { className: 'dim', textContent: n + ' million' }),
+                    ...H.lines.map((q) =>
+                      el('div', {
+                        textContent: `${q[0]}: ${Math.round(q[1].flat().find((p) => p[0] === n)?.[1] ?? 0)}%`,
+                      }),
+                    ),
+                  );
+                  tip.style.left = Math.min(X(n) + 10, W - tip.offsetWidth - 2) + 'px';
+                };
+                host.onpointerleave = () => {
+                  tip.hidden = true;
+                  $('cx').setAttribute('visibility', 'hidden');
+                };
+              };
+              const ro = new ResizeObserver(draw);
+              ro.observe(host);
+            }
+            // ---------- draw ----------
+            const cv = $('cv');
+            cv.onpointerdown = (e) => {
+              drag = [e.clientX, e.clientY];
+              cv.setPointerCapture(e.pointerId);
+            };
+            cv.onpointermove = (e) => {
+              if (!drag) return;
+              az -= (e.clientX - drag[0]) * 0.008;
+              elv = Math.min(1.4, Math.max(0.06, elv + (e.clientY - drag[1]) * 0.006));
+              drag = [e.clientX, e.clientY];
+            };
+            cv.onpointerup = cv.onpointercancel = () => (drag = null);
+            let dist = 2.1;
+            const rs = () => {
+              const w = $('stage').clientWidth,
+                h = $('stage').clientHeight;
+              ren.setSize(w, h, false);
+              cam.aspect = w / h;
+              cam.updateProjectionMatrix();
+              dist = w < h ? 2.7 : 2.35;
+            };
+            const ro = new ResizeObserver(rs);
+            ro.observe($('stage'));
+            rs();
+            const tags = Array.from({ length: 6 }, () => {
+                const t = el('div', { className: 'tag', hidden: true });
+                $('tags').append(t);
+                return t;
+              }),
+              V = (x, y, z) => new T.Vector3(x, y, z);
+            function tag(k, text, p, c) {
+              const t = tags[k];
+              if (!text) {
+                t.hidden = true;
+                return;
+              }
+              const v = p.clone().project(cam),
+                w = $('stage').clientWidth,
+                h = $('stage').clientHeight;
+              t.hidden = v.z > 1 || Math.abs(v.x) > 1.05;
+              if (t.textContent !== text) t.textContent = text;
+              t.style.borderColor = c;
+              const x = Math.max(4, Math.min(w - t.offsetWidth - 4, ((v.x + 1) / 2) * w + 12)),
+                y = ((1 - v.y) / 2) * h - 14;
+              t.style.transform = `translate(${x}px,${y}px)`;
+            }
+            const qa = new T.Quaternion(),
+              qb = new T.Quaternion();
+            let tk = 0;
+            function frame(now) {
+              requestAnimationFrame(frame);
+              const dt = Math.min(0.05, (now - last) / 1000);
+              last = now;
+              if (!ready) return;
+              if (!paused) {
+                acc += dt * (slow ? 0.2 : 1);
+                while (acc >= 0.02) {
+                  acc -= 0.02;
+                  prev = cur;
+                  lab.step();
+                  cur = pose();
+                  if (lab.state !== 'running' && (wait += 0.02) > 1.6) return go();
+                }
+              }
+              const a = acc / 0.02;
+              bodies.forEach((g, i) => {
+                if (!i) return;
+                const k = i * 3,
+                  j = i * 4;
+                g.position.set(
+                  ...[0, 1, 2].map((n) => prev.p[k + n] + (cur.p[k + n] - prev.p[k + n]) * a),
+                );
+                qa.set(prev.q[j + 1], prev.q[j + 2], prev.q[j + 3], prev.q[j]);
+                qb.set(cur.q[j + 1], cur.q[j + 2], cur.q[j + 3], cur.q[j]);
+                g.quaternion.copy(qa.slerp(qb, a));
+              });
+              const B = bodies[1],
+                b = B.position;
+              cx += (b.x - cx) * 0.12;
+              const bz = 0.28 + L.heightAt(lab.boxes, b.x, b.y) * 0.6;
+              cam.position.set(
+                cx + 0.1 + dist * Math.cos(elv) * Math.cos(az),
+                dist * Math.cos(elv) * Math.sin(az),
+                bz + dist * Math.sin(elv),
+              );
+              cam.lookAt(cx + 0.1, 0, bz);
+              sun.position.set(cx - 2, -3, 6);
+              sun.target.position.set(cx, 0, 0);
+              grid.position.x = Math.round(cx);
+              if (lab.obs) {
+                const o = lab.obs,
+                  on = (id) => G === id,
+                  jg = ['angles', 'jspeeds', 'last'].includes(G),
+                  g0 = { angles: 11, jspeeds: 23, last: 35 }[G];
+                skin.forEach((m) => {
+                  const t = jg || on('balance') ? 0.38 : 1;
+                  m.opacity += (t - m.opacity) * 0.2;
+                  m.depthWrite = m.opacity > 0.9;
+                });
+                jb.forEach((m, i) => {
+                  m.visible = jr[i].visible = jg;
+                  if (!jg) return;
+                  const p = bodies[2 + i].position,
+                    v = Math.min(1, Math.abs(o[g0 + i]) * (G === 'angles' ? 1 : 0.8)),
+                    sel = one === g0 + i;
+                  m.position.copy(p);
+                  m.scale.setScalar(0.014 + 0.028 * v);
+                  m.material.color.set(HUE[G]);
+                  jr[i].position.copy(p);
+                  jr[i].quaternion.copy(cam.quaternion);
+                  jr[i].scale.setScalar(sel ? 0.06 : 0.045);
+                  jr[i].material.color.set(sel ? 0x191919 : HUE[G]);
+                  jr[i].material.opacity = sel ? 1 : 0.6;
+                });
+                const vel = lab.data.qvel,
+                  c0 = b.clone();
+                aS.visible = on('speed');
+                if (on('speed')) {
+                  const d = V(vel[0], vel[1], vel[2]);
+                  aS.set(c0.clone().add(V(0, 0, 0.12)), d, d.length() * 0.55);
+                }
+                aU.visible = imu.visible = ring.visible = on('balance');
+                if (on('balance')) {
+                  imu.position.copy(c0);
+                  imu.scale.setScalar(0.03);
+                  aU.set(c0, V(0, 0, 1), 0.32);
+                  ring.position.copy(c0);
+                  ring.quaternion.copy(B.quaternion);
+                }
+                lane.visible = off.visible = aH.visible = on('lane');
+                if (on('lane')) {
+                  const gz = L.heightAt(lab.boxes, b.x, 0) + 0.006;
+                  lane.position.set(b.x + 0.4, 0, gz);
+                  aH.set(V(b.x, b.y, b.z + 0.1), V(Math.cos(lab.yaw), Math.sin(lab.yaw), 0), 0.6);
+                  off.position.set(b.x, b.y / 2, gz);
+                  off.scale.y = Math.max(0.002, Math.abs(b.y));
+                }
+                const gz = L.heightAt(lab.boxes, b.x, 0),
+                  s = lab.data.sensordata,
+                  t = lab.clock0 + lab.clock;
+                fb.forEach((m, i) => {
+                  m.visible = on('clock');
+                  if (!on('clock')) return;
+                  const ph = (2 * t + [0, 0.5, 0.5, 0][i]) % 1;
+                  m.position.set(s[3 * i], s[3 * i + 1], s[3 * i + 2]);
+                  m.scale.setScalar(ph < 0.5 ? 0.05 : 0.02);
+                  m.material.opacity = ph < 0.5 ? 0.95 : 0.4;
+                });
+                const P = gl.geometry.attributes.position;
+                gl.visible = on('ground');
+                gd.forEach((m, i) => {
+                  m.visible = on('ground');
+                  if (!on('ground')) return;
+                  const [x, y, h] = lab.scan[i],
+                    sel = one === 49 + i;
+                  m.position.set(x, y, h + 0.008);
+                  m.scale.setScalar(sel ? 0.026 : 0.012);
+                  m.material.color.set(sel ? 0x191919 : HUE.ground);
+                  P.setXYZ(2 * i, b.x, b.y, b.z);
+                  P.setXYZ(2 * i + 1, x, y, h + 0.008);
+                });
+                if (on('ground')) P.needsUpdate = true;
+                let n = 0;
+                const say = (x, p) => tag(n++, x, p, HUE[G]);
+                if (on('speed'))
+                  say(
+                    `${Math.hypot(vel[0], vel[1]).toFixed(1)} m/s`,
+                    c0.clone().add(V(0.45, 0, 0.2)),
+                  );
+                if (on('balance')) {
+                  say('Up', c0.clone().add(V(0, 0, 0.36)));
+                  say('Motion sensor', c0.clone().add(V(0.02, 0, -0.03)));
+                }
+                if (on('lane')) {
+                  say('Heading', V(b.x + 0.3, b.y, b.z + 0.18));
+                  say(`${Math.round(Math.abs(b.y) * 100)} cm off centre`, V(b.x, 0, gz + 0.01));
+                }
+                if (jg) {
+                  if (one != null && one >= g0 && one < g0 + 12)
+                    say(joints[one - g0], bodies[2 + one - g0].position);
+                  else
+                    ['Hip', 'Thigh', 'Knee'].forEach((w, i) =>
+                      say(
+                        'Front right ' + w.toLowerCase(),
+                        bodies[5 + i].position.clone().add(V(0, 0, [0.16, 0.03, 0][i])),
+                      ),
+                    );
+                }
+                if (on('clock'))
+                  fb.forEach((m, i) => {
+                    if (m.scale.x > 0.04) say('Lift this foot', m.position);
+                  });
+                if (on('ground')) {
+                  if (one != null && one >= 49)
+                    say(`${Math.round((o[one] / 5 + 0.3) * 100)} cm below`, gd[one - 49].position);
+                  else say('48 ground points', gd[46].position);
+                }
+                while (n < 6) tag(n++, '');
+                if (++tk % 3 === 0) {
+                  bars();
+                  label();
+                  if (lab.state === 'running') {
+                    heat(S.trace(brains.walk, o));
+                    motors();
+                    score();
+                  }
+                }
+              }
+              ren.render(sc, cam);
+            }
+            pick('ground');
+            go();
+            window.__ready = 1;
+            window.__lab = lab;
+            window.__pick = pick;
+            requestAnimationFrame((t) => {
+              last = t;
+              frame(t);
+            });
+          } catch (e) {
+            console.error(e);
+            $('ct').textContent = 'The live robot could not start';
+            $('cs').textContent = e.message;
+          }
+        })();
+      }
+    </script>
+  </body>
+</html>

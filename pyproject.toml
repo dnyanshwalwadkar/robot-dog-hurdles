@@ -11,3 +11,18 @@ license = { text = "MIT" }
 
 [tool.setuptools.packages.find]
 include = ["robodog*"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]
+# Short names such as l, I and small lambdas are used on purpose in the maths.
+ignore = ["E731", "E741", "B007", "B008", "B023", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+# These set the graphics mode or the path before importing the simulator.
+"robodog/pushes/push_test.py" = ["E402"]
+"robodog/skills/evaluate_skill.py" = ["E402"]
+"tests/*" = ["E402"]

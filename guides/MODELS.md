@@ -39,13 +39,15 @@ The browser lab uses its own copies in [`docs/brains/`](../docs/brains), with th
 
 ```python
 from stable_baselines3 import PPO
+
 brain = PPO.load("trained/skills/gaps.zip", device="cpu")
-action, _ = brain.predict(observation, deterministic=True)   # 105 numbers in, 12 out
+action, _ = brain.predict(observation, deterministic=True)  # 105 numbers in, 12 out
 ```
 
 ```python
 import torch
 from robodog.skills import camera
+
 net = camera.Student()
 net.load_state_dict(torch.load("trained/skills/camera.pt"))
 ```

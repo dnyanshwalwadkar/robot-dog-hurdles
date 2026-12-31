@@ -1,216 +1,2864 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<title>Drive the robot dog</title>
-<meta name="claude:search" content="A live 3D lab for a simulated four-legged robot dog. Tell it in plain words what to find in a house it has never seen, watch its arm pick up a cube or open a door, drive it with the arrow keys, build an obstacle course, or try twenty activities such as jumping gaps, crawling, ice, carrying a load and a backflip. Change gravity, weight, motor strength and sensor noise, swap trained brains, run batches of real tests, and see how each skill was learned. Looks like a green training field with a white control panel.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
-<style>
-:root{--ink:#17240f;--dim:#55634b;--deep:#2f4a1f;--line:#dbe3d3;--soft:#f1f5ec}
-*{box-sizing:border-box;min-width:0}html,body{height:100%}
-body{margin:0;color-scheme:light;background:#fff;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) 400px;overflow:hidden}
-h1,h2{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:700;line-height:1.05;margin:0}
-button,select,input{font:600 16px Barlow,sans-serif;color:inherit}
-button{min-height:44px;padding:0 13px;border:1.5px solid #b9c6ad;border-radius:8px;background:#fff;cursor:pointer;user-select:none;-webkit-user-select:none}
-button:hover{border-color:var(--deep)}button[aria-pressed=true],button[aria-selected=true],button.go{background:var(--deep);border-color:var(--deep);color:#fff}button:disabled{opacity:.5;cursor:default}
-:focus-visible{outline:3px solid #e39a00;outline-offset:2px}
-.row{display:flex;flex-wrap:wrap;gap:7px}.dim{color:var(--dim)}p{margin:0 0 12px}
-@media(max-width:900px){html,body{height:auto}body{display:block;overflow:visible;overflow-x:clip}}
-</style></head><body>
-<style>
-#stage{position:relative;background:linear-gradient(#7db8e0,#cfe6f2 30%);overflow:hidden}
-#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
-#head{position:absolute;left:20px;right:20px;top:14px;pointer-events:none}#head h1{font-size:clamp(30px,4vw,46px)}#msg{font-weight:600;font-size:18px}
-#read{position:absolute;left:20px;bottom:72px;text-shadow:0 1px 3px #0006;pointer-events:none;color:#fff;display:flex;gap:22px;font:700 26px/1 "Barlow Condensed",sans-serif}#read small{display:block;font:500 14px/1.4 Barlow,sans-serif}
-#map{position:absolute;right:16px;top:16px;width:264px;background:#fff;border-radius:8px;padding:6px 6px 8px;font-size:14px;line-height:1.35}#map canvas{width:100%;aspect-ratio:1;display:block;border-radius:4px;margin-bottom:6px}#map b,#map span{display:block;padding:0 4px}#eye{position:absolute;right:16px;top:16px;width:192px;text-align:right;font-size:14px;font-weight:600}#eye canvas{width:192px;height:144px;image-rendering:pixelated;border:3px solid #fff;border-radius:6px;display:block;margin-bottom:3px}
-#look{position:absolute;right:16px;top:354px;width:264px;background:#fff;border-radius:8px;padding:6px 6px 8px;font-size:14px;font-weight:600;line-height:1.35}#look canvas{width:100%;aspect-ratio:7/5;display:block;border-radius:4px;margin-bottom:5px;background:#dfe7ea}#look span{padding:0 4px;display:block}
-body.find #head h1{text-shadow:0 0 12px #fff,0 0 4px #fff}body.find #msg:not(:empty){display:inline-block;background:#17240f;color:#fff;border-radius:8px;padding:5px 13px;margin-top:6px;max-width:min(560px,100%)}
-@media(max-width:900px){body.find #head{right:142px}body.find #head h1{font-size:26px}body.find #msg:not(:empty){font-size:15px}body.find #map b{display:none}body.find #look{top:138px!important}body.find #side{display:flex;flex-direction:column}body.find #tabs{order:-2;margin-top:0}body.find #side>section{order:-1}}
-body.find #see{display:none}
-#ask{display:flex;gap:7px;margin-bottom:10px}#ask input{flex:1;min-height:46px;border:1.5px solid #b9c6ad;border-radius:8px;padding:0 12px;font-weight:500;background:#fff}:is(#todo,#jobs) li{justify-content:flex-start;gap:10px;padding:7px 0}:is(#todo,#jobs) li b{width:20px;text-align:center}:is(#todo,#jobs) li.now{font-weight:600}:is(#todo,#jobs) li.no{color:#a33a00}:is(#todo,#jobs) li.later{color:var(--dim)}
-#play{position:absolute;right:16px;bottom:14px;justify-content:flex-end}#play button:not(.go){background:#ffffffe8}#play button[aria-pressed=true]{background:var(--deep)}
-@media(max-height:760px) and (min-width:901px){#map,#look{width:196px}#look{top:264px}}@media(max-width:900px){#look{width:124px;top:146px;right:8px;padding:4px;font-size:12px}#stage{height:52vh;min-height:330px;position:sticky;top:0;z-index:2}#read{bottom:114px;gap:16px;font-size:22px}#play{left:16px;justify-content:flex-start}#play button{padding:0 10px}#map{width:124px;top:8px;right:8px;padding:4px}#map b{font-size:12px}#map span{display:none}#eye{width:112px}#eye canvas{width:112px;height:84px}}
-</style>
-<main id="stage"><canvas id="cv" aria-label="3D view of the robot dog"></canvas><div id="head"><h1>Drive the robot dog</h1><div id="msg" role="status">Loading the physics engine…</div></div>
-<div id="eye" hidden><canvas id="pic" width="16" height="12"></canvas>What its camera sees</div><div id="map" hidden><canvas id="mapc" width="280" height="280" role="img" aria-label="The map the robot is drawing"></canvas><b id="mapt"></b><span id="mape"></span></div><div id="look" hidden><canvas id="lookc" width="448" height="320" role="img" aria-label="What the robot’s camera sees, with the things it recognises"></canvas><span id="lookt"></span></div><div id="read"></div>
-<div id="play" class="row"><button id="again">Same again</button><button id="new" class="go">New course</button><button id="pause" aria-pressed="false">Pause</button><button id="slow" aria-pressed="false">Slow</button><button id="see" aria-pressed="false">Senses</button></div></main>
-<style>
-#side{overflow-y:auto;padding:16px 18px 28px;border-left:1px solid var(--line)}
-#side h2{font-size:25px;margin:0 0 8px}.grp{display:grid;grid-template-columns:80px minmax(0,1fr);gap:4px 8px;align-items:baseline;margin-bottom:8px}.grp>span{font-weight:600;color:var(--dim);font-size:15px}.grp button{min-height:36px;padding:0 10px;font-size:15px}
-#tabs{display:flex;gap:4px;margin:16px 0 14px;border-bottom:2px solid var(--deep)}#tabs button{border:0;border-radius:8px 8px 0 0;flex:1;padding:0 4px}
-.f{margin:0 0 14px}.f>div:first-child{display:flex;justify-content:space-between;gap:10px;font-weight:600}.f input[type=range]{width:100%;height:34px;margin:0;accent-color:var(--deep);display:block}.f small{color:var(--dim);font-size:14px}.over{color:#a33a00;font-weight:600}
-#keys{display:grid;grid-template-columns:repeat(3,56px);gap:6px;margin-bottom:12px}#keys button{padding:0;font-size:20px;touch-action:none}#keys .on{background:var(--deep);color:#fff}
-.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}.chk input{width:22px;height:22px;accent-color:var(--deep)}
-ol{list-style:none;margin:0 0 12px;padding:0}ol li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:2px 0}ol button{min-height:40px;border:0;padding:0 10px}
-.r{border-top:1px solid var(--line);padding:9px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.r b{font:700 26px/1 "Barlow Condensed",sans-serif;text-align:right}.r i{grid-column:1/-1;height:8px;background:var(--line);border-radius:4px;overflow:hidden;display:block}.r i s{display:block;height:100%;background:var(--deep)}.r small{color:var(--dim);font-size:14px}
-progress{width:100%;height:10px;accent-color:var(--deep)}select{min-height:44px;border:1.5px solid #b9c6ad;border-radius:8px;background:#fff;padding:0 8px}
-.chart{position:relative;margin:6px 0 14px}.chart svg{display:block;width:100%;height:230px;overflow:visible}.chart text{font:500 13px Barlow,sans-serif;fill:#666}.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}.key i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:14px;box-shadow:0 2px 8px #0002;white-space:nowrap;z-index:3}
-[hidden]{display:none!important}@media(max-width:900px){#side{border:0;overflow:visible}}
-</style>
-<aside id="side"><h2>What should it do?</h2><div id="acts"></div>
-<div id="tabs" role="tablist"><button role="tab" data-t="ctl">Control</button><button role="tab" data-t="wld">World</button><button role="tab" data-t="tst">Test</button><button role="tab" data-t="lrn">Training</button></div>
-<section id="ctl"></section>
-<section id="wld" hidden></section>
-<section id="tst" hidden><p id="tdesc"></p><div class="row" style="margin-bottom:10px"><label for="runs" style="align-self:center;font-weight:600">Runs</label><select id="runs"><option>10</option><option selected>30</option><option>100</option></select><button id="t1" class="go">Test this brain</button><button id="t2">Compare brains</button><button id="t3">Test every difficulty</button><button id="tstop" hidden>Stop</button></div><progress id="tp" max="1" value="0" hidden></progress><div id="sweep"></div><div id="log"></div><div class="row"><button id="copy" hidden>Copy results</button><button id="clear" hidden>Clear</button></div></section>
-<section id="lrn" hidden></section></aside>
-<script type="module">
-{
-const $=i=>document.getElementById(i),say=t=>$('msg').textContent=t,el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
-const store={get(k,d){try{return JSON.parse(localStorage.getItem('dog-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('dog-'+k,JSON.stringify(v))}catch{}}};
-// one line chart for training curves and test sweeps. lines: [name,[[ [x,y],… ],…]]
-const HUE=['#257de0','#f47230','#00b894'];
-function chart(host,{lines,cuts=[],percent,x,y,fx=v=>v,xs,mark}){
-  const box=el('div',{className:'chart'}),tip=el('div',{className:'tip',hidden:true});host.append(el('div',{className:'dim',textContent:y}));if(lines.length>1)host.append(el('div',{className:'key'},...lines.map((l,i)=>el('span',{},Object.assign(el('i'),{style:`background:${HUE[i]}`}),l[0]))));host.append(box);
-  const draw=()=>{const W=box.clientWidth;if(!W)return;const H=230,l=40,r=W-10,t=10,b=H-40,P=lines.flatMap(q=>q[1].flat()),x0=xs?P.reduce((a,p)=>Math.min(a,p[0]),1e9):0,x1=P.reduce((a,p)=>Math.max(a,p[0]),-1e9),top=percent?100:Math.max(...P.map(p=>p[1]))*1.08,X=v=>l+(r-l)*(v-x0)/(x1-x0||1),Y=v=>b-(b-t)*v/top,rev=xs&&xs[0]>xs.at(-1),XX=v=>rev?l+r-X(v):X(v);
-  const yt=percent?[0,25,50,75,100]:[0,.25,.5,.75,1].map(f=>Math.round(top*f)),xt=xs||[0,.25,.5,.75,1].map(f=>x1*f);
-  box.innerHTML=`<svg role="img" aria-label="${y} by ${x}">`+yt.map(v=>`<line x1="${l}" x2="${r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6e6e6"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end">${v}${percent?'%':''}</text>`).join('')+cuts.map(c=>`<line x1="${X(c)}" x2="${X(c)}" y1="${t}" y2="${b}" stroke="#aaa" stroke-dasharray="3 3"/>`).join('')+(mark!=null&&mark>=Math.min(x0,x1)&&mark<=x1?`<line x1="${XX(mark)}" x2="${XX(mark)}" y1="${t}" y2="${b}" stroke="#aaa" stroke-dasharray="3 3"/><text x="${XX(mark)-5}" y="${b-6}" text-anchor="end">hardest in training</text>`:'')+xt.map((v,i)=>`<text x="${XX(v)}" y="${b+17}" text-anchor="${i===xt.length-1?'end':i?'middle':'start'}">${xs?fx(v):v>=100?Math.round(v):+v.toFixed(1)}</text>`).join('')+`<text x="${(l+r)/2}" y="${H-4}" text-anchor="middle">${x}</text>`+lines.map((q,i)=>q[1].map(s=>`<path fill="none" stroke="${HUE[i]}" stroke-width="2" stroke-linejoin="round" d="M${s.map(p=>XX(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')}"/>`+(xs?s.map(p=>`<circle cx="${XX(p[0])}" cy="${Y(p[1])}" r="4" fill="${HUE[i]}" stroke="#fff" stroke-width="2"/>`).join(''):'')).join('')).join('')+`<line class="ch" y1="${t}" y2="${b}" stroke="#666" visibility="hidden"/></svg>`;box.append(tip);
-  const ch=box.querySelector('.ch');box.onpointermove=e=>{const m=e.clientX-box.getBoundingClientRect().left,near=P.reduce((a,p)=>Math.abs(XX(p[0])-m)<Math.abs(XX(a[0])-m)?p:a)[0];ch.setAttribute('x1',XX(near));ch.setAttribute('x2',XX(near));ch.setAttribute('visibility','visible');tip.hidden=false;tip.replaceChildren(el('div',{className:'dim',textContent:xs?fx(near):`${near} ${x.toLowerCase()}`}),...lines.map((q,i)=>{const p=q[1].flat().find(p=>p[0]===near);return p?el('div',{textContent:`${lines.length>1?q[0]+': ':''}${Math.round(p[1])}${percent?'%':''}`}):''}));tip.style.top='4px';tip.style.left=Math.min(Math.max(0,XX(near)+10),W-tip.offsetWidth-2)+'px'};box.onpointerleave=()=>{tip.hidden=true;ch.setAttribute('visibility','hidden')}};
-  const ro=new ResizeObserver(draw);ro.observe(box);
-}
-(async()=>{try{
-const T=await import('./three.module.js'),L=await import('./lab-sim.js'),SL=await import('./slam.js'),HO=await import("./house.js"),EY=await import("./eyes.js"),AR=await import('./arm.js'),{default:load}=await import('./mujoco.js'),{default:mesh}=await import('./dog-mesh.js'),{SCENES,BRAINS,WORLD,WORST}=L;
-const get=async(u,t)=>{const r=await fetch(u);if(!r.ok)throw Error(u+' '+r.status);return r[t]()};
-const [wasm,xml,xml2,xarm,xdoor,parts,hist]=await Promise.all([get('mujoco.wasm','arrayBuffer'),get('robot.xml','text'),get('robot-load.xml','text'),get('robot-arm.xml','text'),get('robot-door.xml','text'),get('dog.json','json'),get('training.json','json')]);
-const bin=Uint8Array.from(atob(mesh),c=>c.charCodeAt(0)).buffer,mj=await load({wasmBinary:new Uint8Array(wasm)}),brains={},xa={arm:xarm,door:xdoor},lab=new L.Lab(mj,xml,xml2,brains,xa),bench=new L.Lab(mj,xml,xml2,brains,xa);
-const fetchBrains=async set=>{await Promise.all(L.needs(set).filter(b=>!brains[b]).map(async b=>{brains[b]=L.unpack((await import(`./brains/${b}.js`)).default)}))};
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Drive the robot dog</title>
+    <meta
+      name="claude:search"
+      content="A live 3D lab for a simulated four-legged robot dog. Tell it in plain words what to find in a house it has never seen, watch its arm pick up a cube or open a door, drive it with the arrow keys, build an obstacle course, or try twenty activities such as jumping gaps, crawling, ice, carrying a load and a backflip. Change gravity, weight, motor strength and sensor noise, swap trained brains, run batches of real tests, and see how each skill was learned. Looks like a green training field with a white control panel."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap"
+    />
+    <style>
+      :root {
+        --ink: #17240f;
+        --dim: #55634b;
+        --deep: #2f4a1f;
+        --line: #dbe3d3;
+        --soft: #f1f5ec;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        color-scheme: light;
+        background: #fff;
+        color: var(--ink);
+        font:
+          16px/1.5 Barlow,
+          system-ui,
+          sans-serif;
+        display: grid;
+        grid-template: minmax(0, 1fr) / minmax(0, 1fr) 400px;
+        overflow: hidden;
+      }
+      h1,
+      h2 {
+        font-family: 'Barlow Condensed', Impact, sans-serif;
+        font-weight: 700;
+        line-height: 1.05;
+        margin: 0;
+      }
+      button,
+      select,
+      input {
+        font:
+          600 16px Barlow,
+          sans-serif;
+        color: inherit;
+      }
+      button {
+        min-height: 44px;
+        padding: 0 13px;
+        border: 1.5px solid #b9c6ad;
+        border-radius: 8px;
+        background: #fff;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      button:hover {
+        border-color: var(--deep);
+      }
+      button[aria-pressed='true'],
+      button[aria-selected='true'],
+      button.go {
+        background: var(--deep);
+        border-color: var(--deep);
+        color: #fff;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 3px solid #e39a00;
+        outline-offset: 2px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+      .dim {
+        color: var(--dim);
+      }
+      p {
+        margin: 0 0 12px;
+      }
+      @media (max-width: 900px) {
+        html,
+        body {
+          height: auto;
+        }
+        body {
+          display: block;
+          overflow: visible;
+          overflow-x: clip;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <style>
+      #stage {
+        position: relative;
+        background: linear-gradient(#7db8e0, #cfe6f2 30%);
+        overflow: hidden;
+      }
+      #cv {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+        cursor: grab;
+      }
+      #head {
+        position: absolute;
+        left: 20px;
+        right: 20px;
+        top: 14px;
+        pointer-events: none;
+      }
+      #head h1 {
+        font-size: clamp(30px, 4vw, 46px);
+      }
+      #msg {
+        font-weight: 600;
+        font-size: 18px;
+      }
+      #read {
+        position: absolute;
+        left: 20px;
+        bottom: 72px;
+        text-shadow: 0 1px 3px #0006;
+        pointer-events: none;
+        color: #fff;
+        display: flex;
+        gap: 22px;
+        font:
+          700 26px/1 'Barlow Condensed',
+          sans-serif;
+      }
+      #read small {
+        display: block;
+        font:
+          500 14px/1.4 Barlow,
+          sans-serif;
+      }
+      #map {
+        position: absolute;
+        right: 16px;
+        top: 16px;
+        width: 264px;
+        background: #fff;
+        border-radius: 8px;
+        padding: 6px 6px 8px;
+        font-size: 14px;
+        line-height: 1.35;
+      }
+      #map canvas {
+        width: 100%;
+        aspect-ratio: 1;
+        display: block;
+        border-radius: 4px;
+        margin-bottom: 6px;
+      }
+      #map b,
+      #map span {
+        display: block;
+        padding: 0 4px;
+      }
+      #eye {
+        position: absolute;
+        right: 16px;
+        top: 16px;
+        width: 192px;
+        text-align: right;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      #eye canvas {
+        width: 192px;
+        height: 144px;
+        image-rendering: pixelated;
+        border: 3px solid #fff;
+        border-radius: 6px;
+        display: block;
+        margin-bottom: 3px;
+      }
+      #look {
+        position: absolute;
+        right: 16px;
+        top: 354px;
+        width: 264px;
+        background: #fff;
+        border-radius: 8px;
+        padding: 6px 6px 8px;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.35;
+      }
+      #look canvas {
+        width: 100%;
+        aspect-ratio: 7/5;
+        display: block;
+        border-radius: 4px;
+        margin-bottom: 5px;
+        background: #dfe7ea;
+      }
+      #look span {
+        padding: 0 4px;
+        display: block;
+      }
+      body.find #head h1 {
+        text-shadow:
+          0 0 12px #fff,
+          0 0 4px #fff;
+      }
+      body.find #msg:not(:empty) {
+        display: inline-block;
+        background: #17240f;
+        color: #fff;
+        border-radius: 8px;
+        padding: 5px 13px;
+        margin-top: 6px;
+        max-width: min(560px, 100%);
+      }
+      @media (max-width: 900px) {
+        body.find #head {
+          right: 142px;
+        }
+        body.find #head h1 {
+          font-size: 26px;
+        }
+        body.find #msg:not(:empty) {
+          font-size: 15px;
+        }
+        body.find #map b {
+          display: none;
+        }
+        body.find #look {
+          top: 138px !important;
+        }
+        body.find #side {
+          display: flex;
+          flex-direction: column;
+        }
+        body.find #tabs {
+          order: -2;
+          margin-top: 0;
+        }
+        body.find #side > section {
+          order: -1;
+        }
+      }
+      body.find #see {
+        display: none;
+      }
+      #ask {
+        display: flex;
+        gap: 7px;
+        margin-bottom: 10px;
+      }
+      #ask input {
+        flex: 1;
+        min-height: 46px;
+        border: 1.5px solid #b9c6ad;
+        border-radius: 8px;
+        padding: 0 12px;
+        font-weight: 500;
+        background: #fff;
+      }
+      :is(#todo, #jobs) li {
+        justify-content: flex-start;
+        gap: 10px;
+        padding: 7px 0;
+      }
+      :is(#todo, #jobs) li b {
+        width: 20px;
+        text-align: center;
+      }
+      :is(#todo, #jobs) li.now {
+        font-weight: 600;
+      }
+      :is(#todo, #jobs) li.no {
+        color: #a33a00;
+      }
+      :is(#todo, #jobs) li.later {
+        color: var(--dim);
+      }
+      #play {
+        position: absolute;
+        right: 16px;
+        bottom: 14px;
+        justify-content: flex-end;
+      }
+      #play button:not(.go) {
+        background: #ffffffe8;
+      }
+      #play button[aria-pressed='true'] {
+        background: var(--deep);
+      }
+      @media (max-height: 760px) and (min-width: 901px) {
+        #map,
+        #look {
+          width: 196px;
+        }
+        #look {
+          top: 264px;
+        }
+      }
+      @media (max-width: 900px) {
+        #look {
+          width: 124px;
+          top: 146px;
+          right: 8px;
+          padding: 4px;
+          font-size: 12px;
+        }
+        #stage {
+          height: 52vh;
+          min-height: 330px;
+          position: sticky;
+          top: 0;
+          z-index: 2;
+        }
+        #read {
+          bottom: 114px;
+          gap: 16px;
+          font-size: 22px;
+        }
+        #play {
+          left: 16px;
+          justify-content: flex-start;
+        }
+        #play button {
+          padding: 0 10px;
+        }
+        #map {
+          width: 124px;
+          top: 8px;
+          right: 8px;
+          padding: 4px;
+        }
+        #map b {
+          font-size: 12px;
+        }
+        #map span {
+          display: none;
+        }
+        #eye {
+          width: 112px;
+        }
+        #eye canvas {
+          width: 112px;
+          height: 84px;
+        }
+      }
+    </style>
+    <main id="stage">
+      <canvas id="cv" aria-label="3D view of the robot dog"></canvas>
+      <div id="head">
+        <h1>Drive the robot dog</h1>
+        <div id="msg" role="status">Loading the physics engine…</div>
+      </div>
+      <div id="eye" hidden>
+        <canvas id="pic" width="16" height="12"></canvas>What its camera sees
+      </div>
+      <div id="map" hidden>
+        <canvas
+          id="mapc"
+          width="280"
+          height="280"
+          role="img"
+          aria-label="The map the robot is drawing"
+        ></canvas
+        ><b id="mapt"></b><span id="mape"></span>
+      </div>
+      <div id="look" hidden>
+        <canvas
+          id="lookc"
+          width="448"
+          height="320"
+          role="img"
+          aria-label="What the robot’s camera sees, with the things it recognises"
+        ></canvas
+        ><span id="lookt"></span>
+      </div>
+      <div id="read"></div>
+      <div id="play" class="row">
+        <button id="again">Same again</button><button id="new" class="go">New course</button
+        ><button id="pause" aria-pressed="false">Pause</button
+        ><button id="slow" aria-pressed="false">Slow</button
+        ><button id="see" aria-pressed="false">Senses</button>
+      </div>
+    </main>
+    <style>
+      #side {
+        overflow-y: auto;
+        padding: 16px 18px 28px;
+        border-left: 1px solid var(--line);
+      }
+      #side h2 {
+        font-size: 25px;
+        margin: 0 0 8px;
+      }
+      .grp {
+        display: grid;
+        grid-template-columns: 80px minmax(0, 1fr);
+        gap: 4px 8px;
+        align-items: baseline;
+        margin-bottom: 8px;
+      }
+      .grp > span {
+        font-weight: 600;
+        color: var(--dim);
+        font-size: 15px;
+      }
+      .grp button {
+        min-height: 36px;
+        padding: 0 10px;
+        font-size: 15px;
+      }
+      #tabs {
+        display: flex;
+        gap: 4px;
+        margin: 16px 0 14px;
+        border-bottom: 2px solid var(--deep);
+      }
+      #tabs button {
+        border: 0;
+        border-radius: 8px 8px 0 0;
+        flex: 1;
+        padding: 0 4px;
+      }
+      .f {
+        margin: 0 0 14px;
+      }
+      .f > div:first-child {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        font-weight: 600;
+      }
+      .f input[type='range'] {
+        width: 100%;
+        height: 34px;
+        margin: 0;
+        accent-color: var(--deep);
+        display: block;
+      }
+      .f small {
+        color: var(--dim);
+        font-size: 14px;
+      }
+      .over {
+        color: #a33a00;
+        font-weight: 600;
+      }
+      #keys {
+        display: grid;
+        grid-template-columns: repeat(3, 56px);
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      #keys button {
+        padding: 0;
+        font-size: 20px;
+        touch-action: none;
+      }
+      #keys .on {
+        background: var(--deep);
+        color: #fff;
+      }
+      .chk {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-height: 44px;
+        font-weight: 600;
+      }
+      .chk input {
+        width: 22px;
+        height: 22px;
+        accent-color: var(--deep);
+      }
+      ol {
+        list-style: none;
+        margin: 0 0 12px;
+        padding: 0;
+      }
+      ol li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid var(--line);
+        padding: 2px 0;
+      }
+      ol button {
+        min-height: 40px;
+        border: 0;
+        padding: 0 10px;
+      }
+      .r {
+        border-top: 1px solid var(--line);
+        padding: 9px 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 2px 10px;
+      }
+      .r b {
+        font:
+          700 26px/1 'Barlow Condensed',
+          sans-serif;
+        text-align: right;
+      }
+      .r i {
+        grid-column: 1/-1;
+        height: 8px;
+        background: var(--line);
+        border-radius: 4px;
+        overflow: hidden;
+        display: block;
+      }
+      .r i s {
+        display: block;
+        height: 100%;
+        background: var(--deep);
+      }
+      .r small {
+        color: var(--dim);
+        font-size: 14px;
+      }
+      progress {
+        width: 100%;
+        height: 10px;
+        accent-color: var(--deep);
+      }
+      select {
+        min-height: 44px;
+        border: 1.5px solid #b9c6ad;
+        border-radius: 8px;
+        background: #fff;
+        padding: 0 8px;
+      }
+      .chart {
+        position: relative;
+        margin: 6px 0 14px;
+      }
+      .chart svg {
+        display: block;
+        width: 100%;
+        height: 230px;
+        overflow: visible;
+      }
+      .chart text {
+        font:
+          500 13px Barlow,
+          sans-serif;
+        fill: #666;
+      }
+      .key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        font-size: 15px;
+      }
+      .key i {
+        display: inline-block;
+        width: 18px;
+        height: 3px;
+        border-radius: 2px;
+        margin-right: 6px;
+        vertical-align: middle;
+      }
+      .tip {
+        position: absolute;
+        pointer-events: none;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 5px 9px;
+        font-size: 14px;
+        box-shadow: 0 2px 8px #0002;
+        white-space: nowrap;
+        z-index: 3;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 900px) {
+        #side {
+          border: 0;
+          overflow: visible;
+        }
+      }
+    </style>
+    <aside id="side">
+      <h2>What should it do?</h2>
+      <div id="acts"></div>
+      <div id="tabs" role="tablist">
+        <button role="tab" data-t="ctl">Control</button
+        ><button role="tab" data-t="wld">World</button><button role="tab" data-t="tst">Test</button
+        ><button role="tab" data-t="lrn">Training</button>
+      </div>
+      <section id="ctl"></section>
+      <section id="wld" hidden></section>
+      <section id="tst" hidden>
+        <p id="tdesc"></p>
+        <div class="row" style="margin-bottom: 10px">
+          <label for="runs" style="align-self: center; font-weight: 600">Runs</label
+          ><select id="runs">
+            <option>10</option>
+            <option selected>30</option>
+            <option>100</option></select
+          ><button id="t1" class="go">Test this brain</button><button id="t2">Compare brains</button
+          ><button id="t3">Test every difficulty</button><button id="tstop" hidden>Stop</button>
+        </div>
+        <progress id="tp" max="1" value="0" hidden></progress>
+        <div id="sweep"></div>
+        <div id="log"></div>
+        <div class="row">
+          <button id="copy" hidden>Copy results</button><button id="clear" hidden>Clear</button>
+        </div>
+      </section>
+      <section id="lrn" hidden></section>
+    </aside>
+    <script type="module">
+      {
+        const $ = (i) => document.getElementById(i),
+          say = (t) => ($('msg').textContent = t),
+          el = (t, p = {}, ...k) => {
+            const e = Object.assign(document.createElement(t), p);
+            e.append(...k);
+            return e;
+          };
+        const store = {
+          get(k, d) {
+            try {
+              return JSON.parse(localStorage.getItem('dog-' + k)) ?? d;
+            } catch {
+              return d;
+            }
+          },
+          set(k, v) {
+            try {
+              localStorage.setItem('dog-' + k, JSON.stringify(v));
+            } catch {}
+          },
+        };
+        // one line chart for training curves and test sweeps. lines: [name,[[ [x,y],… ],…]]
+        const HUE = ['#257de0', '#f47230', '#00b894'];
+        function chart(host, { lines, cuts = [], percent, x, y, fx = (v) => v, xs, mark }) {
+          const box = el('div', { className: 'chart' }),
+            tip = el('div', { className: 'tip', hidden: true });
+          host.append(el('div', { className: 'dim', textContent: y }));
+          if (lines.length > 1)
+            host.append(
+              el(
+                'div',
+                { className: 'key' },
+                ...lines.map((l, i) =>
+                  el('span', {}, Object.assign(el('i'), { style: `background:${HUE[i]}` }), l[0]),
+                ),
+              ),
+            );
+          host.append(box);
+          const draw = () => {
+            const W = box.clientWidth;
+            if (!W) return;
+            const H = 230,
+              l = 40,
+              r = W - 10,
+              t = 10,
+              b = H - 40,
+              P = lines.flatMap((q) => q[1].flat()),
+              x0 = xs ? P.reduce((a, p) => Math.min(a, p[0]), 1e9) : 0,
+              x1 = P.reduce((a, p) => Math.max(a, p[0]), -1e9),
+              top = percent ? 100 : Math.max(...P.map((p) => p[1])) * 1.08,
+              X = (v) => l + ((r - l) * (v - x0)) / (x1 - x0 || 1),
+              Y = (v) => b - ((b - t) * v) / top,
+              rev = xs && xs[0] > xs.at(-1),
+              XX = (v) => (rev ? l + r - X(v) : X(v));
+            const yt = percent
+                ? [0, 25, 50, 75, 100]
+                : [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(top * f)),
+              xt = xs || [0, 0.25, 0.5, 0.75, 1].map((f) => x1 * f);
+            box.innerHTML =
+              `<svg role="img" aria-label="${y} by ${x}">` +
+              yt
+                .map(
+                  (v) =>
+                    `<line x1="${l}" x2="${r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6e6e6"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}${percent ? '%' : ''}</text>`,
+                )
+                .join('') +
+              cuts
+                .map(
+                  (c) =>
+                    `<line x1="${X(c)}" x2="${X(c)}" y1="${t}" y2="${b}" stroke="#aaa" stroke-dasharray="3 3"/>`,
+                )
+                .join('') +
+              (mark != null && mark >= Math.min(x0, x1) && mark <= x1
+                ? `<line x1="${XX(mark)}" x2="${XX(mark)}" y1="${t}" y2="${b}" stroke="#aaa" stroke-dasharray="3 3"/><text x="${XX(mark) - 5}" y="${b - 6}" text-anchor="end">hardest in training</text>`
+                : '') +
+              xt
+                .map(
+                  (v, i) =>
+                    `<text x="${XX(v)}" y="${b + 17}" text-anchor="${i === xt.length - 1 ? 'end' : i ? 'middle' : 'start'}">${xs ? fx(v) : v >= 100 ? Math.round(v) : +v.toFixed(1)}</text>`,
+                )
+                .join('') +
+              `<text x="${(l + r) / 2}" y="${H - 4}" text-anchor="middle">${x}</text>` +
+              lines
+                .map((q, i) =>
+                  q[1]
+                    .map(
+                      (s) =>
+                        `<path fill="none" stroke="${HUE[i]}" stroke-width="2" stroke-linejoin="round" d="M${s.map((p) => XX(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('L')}"/>` +
+                        (xs
+                          ? s
+                              .map(
+                                (p) =>
+                                  `<circle cx="${XX(p[0])}" cy="${Y(p[1])}" r="4" fill="${HUE[i]}" stroke="#fff" stroke-width="2"/>`,
+                              )
+                              .join('')
+                          : ''),
+                    )
+                    .join(''),
+                )
+                .join('') +
+              `<line class="ch" y1="${t}" y2="${b}" stroke="#666" visibility="hidden"/></svg>`;
+            box.append(tip);
+            const ch = box.querySelector('.ch');
+            box.onpointermove = (e) => {
+              const m = e.clientX - box.getBoundingClientRect().left,
+                near = P.reduce((a, p) =>
+                  Math.abs(XX(p[0]) - m) < Math.abs(XX(a[0]) - m) ? p : a,
+                )[0];
+              ch.setAttribute('x1', XX(near));
+              ch.setAttribute('x2', XX(near));
+              ch.setAttribute('visibility', 'visible');
+              tip.hidden = false;
+              tip.replaceChildren(
+                el('div', {
+                  className: 'dim',
+                  textContent: xs ? fx(near) : `${near} ${x.toLowerCase()}`,
+                }),
+                ...lines.map((q, i) => {
+                  const p = q[1].flat().find((p) => p[0] === near);
+                  return p
+                    ? el('div', {
+                        textContent: `${lines.length > 1 ? q[0] + ': ' : ''}${Math.round(p[1])}${percent ? '%' : ''}`,
+                      })
+                    : '';
+                }),
+              );
+              tip.style.top = '4px';
+              tip.style.left = Math.min(Math.max(0, XX(near) + 10), W - tip.offsetWidth - 2) + 'px';
+            };
+            box.onpointerleave = () => {
+              tip.hidden = true;
+              ch.setAttribute('visibility', 'hidden');
+            };
+          };
+          const ro = new ResizeObserver(draw);
+          ro.observe(box);
+        }
+        (async () => {
+          try {
+            const T = await import('./three.module.js'),
+              L = await import('./lab-sim.js'),
+              SL = await import('./slam.js'),
+              HO = await import('./house.js'),
+              EY = await import('./eyes.js'),
+              AR = await import('./arm.js'),
+              { default: load } = await import('./mujoco.js'),
+              { default: mesh } = await import('./dog-mesh.js'),
+              { SCENES, BRAINS, WORLD, WORST } = L;
+            const get = async (u, t) => {
+              const r = await fetch(u);
+              if (!r.ok) throw Error(u + ' ' + r.status);
+              return r[t]();
+            };
+            const [wasm, xml, xml2, xarm, xdoor, parts, hist] = await Promise.all([
+              get('mujoco.wasm', 'arrayBuffer'),
+              get('robot.xml', 'text'),
+              get('robot-load.xml', 'text'),
+              get('robot-arm.xml', 'text'),
+              get('robot-door.xml', 'text'),
+              get('dog.json', 'json'),
+              get('training.json', 'json'),
+            ]);
+            const bin = Uint8Array.from(atob(mesh), (c) => c.charCodeAt(0)).buffer,
+              mj = await load({ wasmBinary: new Uint8Array(wasm) }),
+              brains = {},
+              xa = { arm: xarm, door: xdoor },
+              lab = new L.Lab(mj, xml, xml2, brains, xa),
+              bench = new L.Lab(mj, xml, xml2, brains, xa);
+            const fetchBrains = async (set) => {
+              await Promise.all(
+                L.needs(set)
+                  .filter((b) => !brains[b])
+                  .map(async (b) => {
+                    brains[b] = L.unpack((await import(`./brains/${b}.js`)).default);
+                  }),
+              );
+            };
 
-// ---------- the 3D scene ----------
-const ren=new T.WebGLRenderer({canvas:$('cv'),antialias:true,alpha:true});ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;ren.setPixelRatio(Math.min(devicePixelRatio,2));
-const sc=new T.Scene();sc.fog=new T.Fog(0xcfe6f2,11,32);const cam=new T.PerspectiveCamera(40,2,.05,80);cam.up.set(0,0,1);
-sc.add(new T.HemisphereLight(0xeaf5ff,0x6f8a4a,1.7));const sun=new T.DirectionalLight(0xfff2dd,2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.5,far:16});sun.shadow.normalBias=.012;sc.add(sun,sun.target);
-const c=el('canvas',{width:256,height:256}),g=c.getContext('2d');g.fillStyle='#86ab5c';g.fillRect(0,0,256,256);g.fillStyle='#7a9f51';g.fillRect(0,0,128,256);g.strokeStyle='#ffffff55';g.lineWidth=3;g.strokeRect(0,0,256,256);
-const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(100,100);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
-const mat=(c,r=.8,o={})=>new T.MeshStandardMaterial({color:c,roughness:r,...o}),field=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshStandardMaterial({map:tex,roughness:1}));field.receiveShadow=true;field.position.z=-.004;sc.add(field);
-const NB=['world','base'];for(const l of['FL','FR','RL','RR'])for(const p of['hip','thigh','calf'])NB.push(l+'_'+p);NB.push('tray','load');const bodies=NB.map(()=>{const o=new T.Group();sc.add(o);return o});
-for(const p of parts){const a=new T.BufferGeometry();a.setAttribute('position',new T.BufferAttribute(new Float32Array(bin,p.v[0],p.v[1]*3),3));a.setIndex(new T.BufferAttribute(new Uint32Array(bin,p.f[0],p.f[1]*3),1));const b=a.toNonIndexed();b.computeVertexNormals();const v=(p.rgba[0]+p.rgba[1]+p.rgba[2])/3,m=new T.Mesh(b,mat(v<.1?0x24262b:v>.95?0xf4f4f2:0xaab3c0,.45,{metalness:.1,side:T.DoubleSide}));m.castShadow=m.receiveShadow=true;bodies[NB.indexOf(p.body)].add(m)}
-const slab=(x,y,z,c)=>{const m=new T.Mesh(new T.BoxGeometry(x*2,y*2,z*2),mat(c));m.castShadow=m.receiveShadow=true;return m};bodies[14].add(slab(.15,.11,.008,0x24262b));for(const s of[-1,1]){const a=slab(.15,.005,.014,0x24262b);a.position.set(0,s*.11,.014);const b=slab(.005,.11,.014,0x24262b);b.position.set(s*.15,0,.014);bodies[14].add(a,b)}bodies[15].add(slab(.08,.065,.05,0xf0b429));
-const COL={hurdle:[0xffffff,0x1f3a68],block:[0xe7b23c,0xd9992a],stair:[0x3a5f9e,0x2f4f88],box:[0x8a5aa8,0x7a4d97],wall:[0xc8453a,0xb53a30],ramp:[0xc98d45,0xbd8038],bar:[0xd8472f,0xc23d27],platform:[0x4a628f,0x40567f],ice:[0xbfe6f5,0xbfe6f5],pillar:[0x6b7280,0x5f6570]};
-const obs=new T.Group();sc.add(obs);const target=new T.Mesh(new T.CylinderGeometry(.45,.45,.015,40),mat(0xffd23f,.6));target.rotation.x=Math.PI/2;sc.add(target);
-const dots=new T.InstancedMesh(new T.SphereGeometry(.013,8,6),new T.MeshBasicMaterial({color:0xfff04a}),48);dots.frustumCulled=false;sc.add(dots);const rays=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(144),3)),new T.LineBasicMaterial({color:0xfff04a}));rays.frustumCulled=false;sc.add(rays);
-const ROAM=['findway','field','slam'];const HOMEVIEW={pick:[-1.2,.55,3.2],door:[-2.55,.42,3.2],find:[Math.PI,.95,5.2],slam:[-1.57,1.13,14.5],drive:[-2.3,.38,3],findway:[-1.57,1.13,11.5],field:[-1.57,1.05,11.5],gaps:[-1.0,.32,4.2],boxes:[-1.0,.28,3.5],walls:[-1.0,.28,3.4],mixed:[-1.0,.32,3.6],build:[-1.0,.32,3.6],crawl:[-1.05,.22,3.3],ramps:[-1.05,.25,4.2],run:[-1.1,.25,3.2],flip:[-1.45,.16,2.6],getup:[-1.1,.4,2.2],stand:[-1.0,.2,2.5],spin:[-1.0,.45,2.4],dance:[-1.0,.25,2.3]};let az,elv,dist,drag=null,moved=0;
-let mid=[3,0];function paint(){obs.clear();const S=lab.S,flat=['pick','door','drive','find','findway','field','slam','getup','flip','stand','spin','dance'].includes(set.scene);
-  if(!flat)for(const s of[-1,1]){const m=new T.Mesh(new T.PlaneGeometry(60,.05),mat(0xffffff,1));m.position.set(25,s*.8,0);obs.add(m)}
-  if(lab.finish<1e8){const f=new T.Group();for(let i=0;i<4;i++)for(let j=0;j<16;j++){const m=new T.Mesh(new T.PlaneGeometry(.1,.0975),mat((i+j)%2?0xffffff:0x222222,1));m.position.set(i*.1,-.73+j*.0975,S.lift?S.lift+.002:.001);m.receiveShadow=true;f.add(m)}f.position.x=lab.finish;obs.add(f)}
-  lab.boxes.forEach((b,i)=>{if(b.k==='thing')return;const a=Math.atan(b.slope||0),ca=Math.cos(a),h=b.under!==undefined?.06:b.slope?.1:b.h,m=new T.Mesh(new T.BoxGeometry(b.slope?2*b.hx/ca:b.hx*2,b.hy*2,h),mat(set.scene==='find'?[0xdcd6cb,0xd3ccc0][i%2]:COL[b.k][i%2],b.k==='ice'?.15:.7));if(b.under!==undefined)m.position.set(b.x,b.y,b.under+.03);else if(b.slope){m.position.set(b.x+Math.sin(a)*.05,b.y,b.h-ca*.05);m.rotation.y=-a}else m.position.set(b.x,b.y,b.h/2);m.castShadow=b.k!=='ice';m.receiveShadow=true;obs.add(m);
-    if(b.under!==undefined)for(const s of[-1,1]){const p=slab(.02,.02,b.under/2,0x7a2a1c);p.position.set(b.x,s*(b.hy-.02),b.under/2);obs.add(p)}});
-  extra.length=0;if(lab.arm)armed();
-  if(lab.errands){furnish();eyeId++;pics=0;busyEye=false}
-  target.visible=!!lab.goal;if(lab.goal){target.position.set(...lab.goal,.01);const X=lab.boxes.flatMap(b=>[b.x-b.hx,b.x+b.hx]),Y=lab.boxes.flatMap(b=>[b.y-b.hy,b.y+b.hy]);mid=[(Math.min(-.3,...X)+Math.max(...X))/2,(Math.min(...Y)+Math.max(...Y))/2]}bodies[14].visible=bodies[15].visible=!!S.load;$('eye').hidden=lab.brain!=='camera';$('map').hidden=!lab.slam;$('look').hidden=!lab.errands;document.body.classList.toggle('find',!!lab.errands);$('new').textContent=lab.errands?'New house':lab.arm?'Somewhere new':'New course';$('head').querySelector('h1').textContent=lab.errands?'Tell it what to find':lab.S.arm==='arm'?'Pick it up, put it in the box':lab.S.arm?'Open the door':'Drive the robot dog'}
+            // ---------- the 3D scene ----------
+            const ren = new T.WebGLRenderer({ canvas: $('cv'), antialias: true, alpha: true });
+            ren.shadowMap.enabled = true;
+            ren.shadowMap.type = T.PCFSoftShadowMap;
+            ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+            const sc = new T.Scene();
+            sc.fog = new T.Fog(0xcfe6f2, 11, 32);
+            const cam = new T.PerspectiveCamera(40, 2, 0.05, 80);
+            cam.up.set(0, 0, 1);
+            sc.add(new T.HemisphereLight(0xeaf5ff, 0x6f8a4a, 1.7));
+            const sun = new T.DirectionalLight(0xfff2dd, 2.6);
+            sun.castShadow = true;
+            sun.shadow.mapSize.set(2048, 2048);
+            Object.assign(sun.shadow.camera, {
+              left: -4,
+              right: 4,
+              top: 4,
+              bottom: -4,
+              near: 0.5,
+              far: 16,
+            });
+            sun.shadow.normalBias = 0.012;
+            sc.add(sun, sun.target);
+            const c = el('canvas', { width: 256, height: 256 }),
+              g = c.getContext('2d');
+            g.fillStyle = '#86ab5c';
+            g.fillRect(0, 0, 256, 256);
+            g.fillStyle = '#7a9f51';
+            g.fillRect(0, 0, 128, 256);
+            g.strokeStyle = '#ffffff55';
+            g.lineWidth = 3;
+            g.strokeRect(0, 0, 256, 256);
+            const tex = new T.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = T.RepeatWrapping;
+            tex.repeat.set(100, 100);
+            tex.colorSpace = T.SRGBColorSpace;
+            tex.anisotropy = 8;
+            const mat = (c, r = 0.8, o = {}) =>
+                new T.MeshStandardMaterial({ color: c, roughness: r, ...o }),
+              field = new T.Mesh(
+                new T.PlaneGeometry(200, 200),
+                new T.MeshStandardMaterial({ map: tex, roughness: 1 }),
+              );
+            field.receiveShadow = true;
+            field.position.z = -0.004;
+            sc.add(field);
+            const NB = ['world', 'base'];
+            for (const l of ['FL', 'FR', 'RL', 'RR'])
+              for (const p of ['hip', 'thigh', 'calf']) NB.push(l + '_' + p);
+            NB.push('tray', 'load');
+            const bodies = NB.map(() => {
+              const o = new T.Group();
+              sc.add(o);
+              return o;
+            });
+            for (const p of parts) {
+              const a = new T.BufferGeometry();
+              a.setAttribute(
+                'position',
+                new T.BufferAttribute(new Float32Array(bin, p.v[0], p.v[1] * 3), 3),
+              );
+              a.setIndex(new T.BufferAttribute(new Uint32Array(bin, p.f[0], p.f[1] * 3), 1));
+              const b = a.toNonIndexed();
+              b.computeVertexNormals();
+              const v = (p.rgba[0] + p.rgba[1] + p.rgba[2]) / 3,
+                m = new T.Mesh(
+                  b,
+                  mat(v < 0.1 ? 0x24262b : v > 0.95 ? 0xf4f4f2 : 0xaab3c0, 0.45, {
+                    metalness: 0.1,
+                    side: T.DoubleSide,
+                  }),
+                );
+              m.castShadow = m.receiveShadow = true;
+              bodies[NB.indexOf(p.body)].add(m);
+            }
+            const slab = (x, y, z, c) => {
+              const m = new T.Mesh(new T.BoxGeometry(x * 2, y * 2, z * 2), mat(c));
+              m.castShadow = m.receiveShadow = true;
+              return m;
+            };
+            bodies[14].add(slab(0.15, 0.11, 0.008, 0x24262b));
+            for (const s of [-1, 1]) {
+              const a = slab(0.15, 0.005, 0.014, 0x24262b);
+              a.position.set(0, s * 0.11, 0.014);
+              const b = slab(0.005, 0.11, 0.014, 0x24262b);
+              b.position.set(s * 0.15, 0, 0.014);
+              bodies[14].add(a, b);
+            }
+            bodies[15].add(slab(0.08, 0.065, 0.05, 0xf0b429));
+            const COL = {
+              hurdle: [0xffffff, 0x1f3a68],
+              block: [0xe7b23c, 0xd9992a],
+              stair: [0x3a5f9e, 0x2f4f88],
+              box: [0x8a5aa8, 0x7a4d97],
+              wall: [0xc8453a, 0xb53a30],
+              ramp: [0xc98d45, 0xbd8038],
+              bar: [0xd8472f, 0xc23d27],
+              platform: [0x4a628f, 0x40567f],
+              ice: [0xbfe6f5, 0xbfe6f5],
+              pillar: [0x6b7280, 0x5f6570],
+            };
+            const obs = new T.Group();
+            sc.add(obs);
+            const target = new T.Mesh(
+              new T.CylinderGeometry(0.45, 0.45, 0.015, 40),
+              mat(0xffd23f, 0.6),
+            );
+            target.rotation.x = Math.PI / 2;
+            sc.add(target);
+            const dots = new T.InstancedMesh(
+              new T.SphereGeometry(0.013, 8, 6),
+              new T.MeshBasicMaterial({ color: 0xfff04a }),
+              48,
+            );
+            dots.frustumCulled = false;
+            sc.add(dots);
+            const rays = new T.LineSegments(
+              new T.BufferGeometry().setAttribute(
+                'position',
+                new T.BufferAttribute(new Float32Array(144), 3),
+              ),
+              new T.LineBasicMaterial({ color: 0xfff04a }),
+            );
+            rays.frustumCulled = false;
+            sc.add(rays);
+            const ROAM = ['findway', 'field', 'slam'];
+            const HOMEVIEW = {
+              pick: [-1.2, 0.55, 3.2],
+              door: [-2.55, 0.42, 3.2],
+              find: [Math.PI, 0.95, 5.2],
+              slam: [-1.57, 1.13, 14.5],
+              drive: [-2.3, 0.38, 3],
+              findway: [-1.57, 1.13, 11.5],
+              field: [-1.57, 1.05, 11.5],
+              gaps: [-1.0, 0.32, 4.2],
+              boxes: [-1.0, 0.28, 3.5],
+              walls: [-1.0, 0.28, 3.4],
+              mixed: [-1.0, 0.32, 3.6],
+              build: [-1.0, 0.32, 3.6],
+              crawl: [-1.05, 0.22, 3.3],
+              ramps: [-1.05, 0.25, 4.2],
+              run: [-1.1, 0.25, 3.2],
+              flip: [-1.45, 0.16, 2.6],
+              getup: [-1.1, 0.4, 2.2],
+              stand: [-1.0, 0.2, 2.5],
+              spin: [-1.0, 0.45, 2.4],
+              dance: [-1.0, 0.25, 2.3],
+            };
+            let az,
+              elv,
+              dist,
+              drag = null,
+              moved = 0;
+            let mid = [3, 0];
+            function paint() {
+              obs.clear();
+              const S = lab.S,
+                flat = [
+                  'pick',
+                  'door',
+                  'drive',
+                  'find',
+                  'findway',
+                  'field',
+                  'slam',
+                  'getup',
+                  'flip',
+                  'stand',
+                  'spin',
+                  'dance',
+                ].includes(set.scene);
+              if (!flat)
+                for (const s of [-1, 1]) {
+                  const m = new T.Mesh(new T.PlaneGeometry(60, 0.05), mat(0xffffff, 1));
+                  m.position.set(25, s * 0.8, 0);
+                  obs.add(m);
+                }
+              if (lab.finish < 1e8) {
+                const f = new T.Group();
+                for (let i = 0; i < 4; i++)
+                  for (let j = 0; j < 16; j++) {
+                    const m = new T.Mesh(
+                      new T.PlaneGeometry(0.1, 0.0975),
+                      mat((i + j) % 2 ? 0xffffff : 0x222222, 1),
+                    );
+                    m.position.set(i * 0.1, -0.73 + j * 0.0975, S.lift ? S.lift + 0.002 : 0.001);
+                    m.receiveShadow = true;
+                    f.add(m);
+                  }
+                f.position.x = lab.finish;
+                obs.add(f);
+              }
+              lab.boxes.forEach((b, i) => {
+                if (b.k === 'thing') return;
+                const a = Math.atan(b.slope || 0),
+                  ca = Math.cos(a),
+                  h = b.under !== undefined ? 0.06 : b.slope ? 0.1 : b.h,
+                  m = new T.Mesh(
+                    new T.BoxGeometry(b.slope ? (2 * b.hx) / ca : b.hx * 2, b.hy * 2, h),
+                    mat(
+                      set.scene === 'find' ? [0xdcd6cb, 0xd3ccc0][i % 2] : COL[b.k][i % 2],
+                      b.k === 'ice' ? 0.15 : 0.7,
+                    ),
+                  );
+                if (b.under !== undefined) m.position.set(b.x, b.y, b.under + 0.03);
+                else if (b.slope) {
+                  m.position.set(b.x + Math.sin(a) * 0.05, b.y, b.h - ca * 0.05);
+                  m.rotation.y = -a;
+                } else m.position.set(b.x, b.y, b.h / 2);
+                m.castShadow = b.k !== 'ice';
+                m.receiveShadow = true;
+                obs.add(m);
+                if (b.under !== undefined)
+                  for (const s of [-1, 1]) {
+                    const p = slab(0.02, 0.02, b.under / 2, 0x7a2a1c);
+                    p.position.set(b.x, s * (b.hy - 0.02), b.under / 2);
+                    obs.add(p);
+                  }
+              });
+              extra.length = 0;
+              if (lab.arm) armed();
+              if (lab.errands) {
+                furnish();
+                eyeId++;
+                pics = 0;
+                busyEye = false;
+              }
+              target.visible = !!lab.goal;
+              if (lab.goal) {
+                target.position.set(...lab.goal, 0.01);
+                const X = lab.boxes.flatMap((b) => [b.x - b.hx, b.x + b.hx]),
+                  Y = lab.boxes.flatMap((b) => [b.y - b.hy, b.y + b.hy]);
+                mid = [
+                  (Math.min(-0.3, ...X) + Math.max(...X)) / 2,
+                  (Math.min(...Y) + Math.max(...Y)) / 2,
+                ];
+              }
+              bodies[14].visible = bodies[15].visible = !!S.load;
+              $('eye').hidden = lab.brain !== 'camera';
+              $('map').hidden = !lab.slam;
+              $('look').hidden = !lab.errands;
+              document.body.classList.toggle('find', !!lab.errands);
+              $('new').textContent = lab.errands
+                ? 'New house'
+                : lab.arm
+                  ? 'Somewhere new'
+                  : 'New course';
+              $('head').querySelector('h1').textContent = lab.errands
+                ? 'Tell it what to find'
+                : lab.S.arm === 'arm'
+                  ? 'Pick it up, put it in the box'
+                  : lab.S.arm
+                    ? 'Open the door'
+                    : 'Drive the robot dog';
+            }
 
-// ---------- the arm, and the things it handles: drawn straight from the physics model ----------
-const extra=[];function armed(){const m=lab.model,G=new Map();for(let i=0;i<m.ngeom;i++){const b=m.geom_bodyid[i],n=mj.mj_id2name(m,5,i)||'',c=[0,1,2,3].map(k=>m.geom_rgba[4*i+k]);if(b?b<14:n==='floor'||!n&&m.geom_type[i]!==6)continue;if(!c[3])continue;const [x,y,z]=[0,1,2].map(k=>m.geom_size[3*i+k]),t=m.geom_type[i];let geo;if(t===6)geo=new T.BoxGeometry(2*x,2*y,2*z);else if(t===5||t===3){geo=t===5?new T.CylinderGeometry(x,x,2*y,28):new T.CapsuleGeometry(x,2*y,6,18);geo.rotateX(Math.PI/2)}else continue;
-  const e=new T.Mesh(geo,mat(new T.Color().setRGB(c[0],c[1],c[2],T.SRGBColorSpace),.5));e.position.set(...[0,1,2].map(k=>m.geom_pos[3*i+k]));e.quaternion.set(...[1,2,3,0].map(k=>m.geom_quat[4*i+k]));e.castShadow=e.receiveShadow=true;if(!G.has(b)){const g=new T.Group();obs.add(g);G.set(b,g);if(b)extra.push([g,b])}G.get(b).add(e)}}
+            // ---------- the arm, and the things it handles: drawn straight from the physics model ----------
+            const extra = [];
+            function armed() {
+              const m = lab.model,
+                G = new Map();
+              for (let i = 0; i < m.ngeom; i++) {
+                const b = m.geom_bodyid[i],
+                  n = mj.mj_id2name(m, 5, i) || '',
+                  c = [0, 1, 2, 3].map((k) => m.geom_rgba[4 * i + k]);
+                if (b ? b < 14 : n === 'floor' || (!n && m.geom_type[i] !== 6)) continue;
+                if (!c[3]) continue;
+                const [x, y, z] = [0, 1, 2].map((k) => m.geom_size[3 * i + k]),
+                  t = m.geom_type[i];
+                let geo;
+                if (t === 6) geo = new T.BoxGeometry(2 * x, 2 * y, 2 * z);
+                else if (t === 5 || t === 3) {
+                  geo =
+                    t === 5
+                      ? new T.CylinderGeometry(x, x, 2 * y, 28)
+                      : new T.CapsuleGeometry(x, 2 * y, 6, 18);
+                  geo.rotateX(Math.PI / 2);
+                } else continue;
+                const e = new T.Mesh(
+                  geo,
+                  mat(new T.Color().setRGB(c[0], c[1], c[2], T.SRGBColorSpace), 0.5),
+                );
+                e.position.set(...[0, 1, 2].map((k) => m.geom_pos[3 * i + k]));
+                e.quaternion.set(...[1, 2, 3, 0].map((k) => m.geom_quat[4 * i + k]));
+                e.castShadow = e.receiveShadow = true;
+                if (!G.has(b)) {
+                  const g = new T.Group();
+                  obs.add(g);
+                  G.set(b, g);
+                  if (b) extra.push([g, b]);
+                }
+                G.get(b).add(e);
+              }
+            }
 
-// ---------- a house with things in it, and the robot's own eyes ----------
-const tile=el('canvas',{width:128,height:128}),tg=tile.getContext('2d');tg.fillStyle='#d9dedd';tg.fillRect(0,0,128,128);tg.fillStyle='#cbd2d2';tg.fillRect(0,0,64,64);tg.fillRect(64,64,64,64);const tiles=new T.CanvasTexture(tile);tiles.wrapS=tiles.wrapT=T.RepeatWrapping;tiles.colorSpace=T.SRGBColorSpace;tiles.anisotropy=8;
-const tint=n=>new T.Color().setRGB(...EY.COLOURS[n],T.SRGBColorSpace);
-function thing(q){const r=L.rng(q.seed),g=new T.Group(),c=tint(q.colour),M=(k=1)=>mat(c.clone().multiplyScalar(k),.6),add=(geo,m,x,y,z,o)=>{const e=new T.Mesh(geo,m);e.position.set(x,y,z);o&&o(e);e.castShadow=e.receiveShadow=true;g.add(e);return e},up=e=>e.rotation.x=Math.PI/2,B=(x,y,z)=>new T.BoxGeometry(2*x,2*y,2*z),C=(a,b,h)=>new T.CylinderGeometry(a,b,h,24),wood=mat(0x8a6238,.8);
-  if(q.kind==='ball'){const s=r.u(.115,.145);add(new T.SphereGeometry(s,32,20),M(),0,0,s)}
-  if(q.kind==='box'){const a=r.u(.13,.18),b=r.u(.13,.18),h=r.u(.12,.17);add(B(a,b,h),M(),0,0,h);add(B(a+.002,.02,h+.002),M(.6),0,0,h)}
-  if(q.kind==='cone'){add(B(.14,.14,.012),M(.7),0,0,.012);add(C(.014,.112,.4),M(),0,0,.22,up);add(C(.052,.073,.06),mat(0xf4f4f4,.6),0,0,.23,up)}
-  if(q.kind==='chair'){const h=r.u(.4,.46),s=.19;for(const x of[-1,1])for(const y of[-1,1])add(C(.014,.014,h),wood,x*s,y*s,h/2,up);add(B(s+.02,s+.02,.018),M(),0,0,h);add(B(.015,s,.13),M(),-s,0,h+.27);for(const y of[-1,1])add(B(.012,.012,.2),wood,-s,y*s,h+.2)}
-  if(q.kind==='plant'){add(C(.13,.11,.24),M(.9),0,0,.12,up);add(C(.015,.015,.26),wood,0,0,.35,up);for(let i=0;i<8;i++){const a=i*.8+r(),t=r.u(.3,1),e=add(new T.SphereGeometry(1,12,8),mat(new T.Color().setRGB(.10+.12*r(),.38+.25*r(),.10+.1*r(),T.SRGBColorSpace),.8),.09*Math.cos(a),.09*Math.sin(a),.48+.05*r());e.scale.set(.045,.016,.17);e.quaternion.setFromAxisAngle(new T.Vector3(-Math.sin(a),Math.cos(a),0),t)}}
-  g.position.set(q.x,q.y,0);g.rotation.z=q.turn;return g}
-function furnish(){for(const q of lab.things)obs.add(thing(q));const w=lab.boxes[0],h=lab.boxes[2],m=new T.Mesh(new T.PlaneGeometry(2*w.hx,2*h.hy),new T.MeshStandardMaterial({map:tiles,roughness:.9}));tiles.repeat.set(2*w.hx,2*h.hy);m.position.set(w.x,h.y,-.001);m.receiveShadow=true;obs.add(m)}
-// 5 times a second: a picture from its head, 224 x 160 pixels. The detector looks at it in a worker, so the robot keeps walking meanwhile
-const EW=224,EH=160,eyeCam=new T.PerspectiveCamera(58,EW/EH,.05,30),sky=new T.Color(0xc9dbea),pix=new Uint8Array(EW*EH*4),flip=new Uint8ClampedArray(EW*EH*4),lk=$('lookc').getContext('2d'),small=el('canvas',{width:EW,height:EH}),sg=small.getContext('2d');let worker=null,eyeId=0,busyEye=false,pics=0,eyeMs=0;
-function openEyes(){if(worker)return;worker=new Worker('./eyes.js',{type:'module'});worker.onerror=e=>{console.error('eyes',e.message);$('lookt').textContent='Its eyes could not start in this browser'};worker.onmessage=({data:d})=>{busyEye=false;if(d.id!==eyeId||!lab.errands)return;eyeMs=d.ms;lab.errands.saw(d.seen,scanFor);pics++;drawLook()}}
-let scanFor=null;function takePicture(){const E=lab.errands;if(!E?.fresh)return;E.fresh=false;if(busyEye||lab.up<.8)return;openEyes();const R=lab.R,q=lab.data.qpos,at=[0,1,2].map(i=>q[i]+R[3*i]*.33+R[3*i+2]*.06),c8=Math.cos(.1396),s8=Math.sin(.1396),to=[0,1,2].map(i=>at[i]+R[3*i]*c8+R[3*i+2]*s8);eyeCam.position.set(...at);eyeCam.up.set(R[2],R[5],R[8]);eyeCam.lookAt(...to);
-  const hide=bodies.map(b=>b.visible),fog=sc.fog;bodies.forEach(b=>b.visible=false);path.visible=dots.visible=rays.visible=false;sc.fog=null;sc.background=sky;const pr=ren.getPixelRatio();ren.setViewport(0,0,EW/pr,EH/pr);ren.setScissor(0,0,EW/pr,EH/pr);ren.setScissorTest(true);ren.render(sc,eyeCam);const gl=ren.getContext();gl.readPixels(0,0,EW,EH,gl.RGBA,gl.UNSIGNED_BYTE,pix);
-  ren.setScissorTest(false);const v=ren.getSize(new T.Vector2);ren.setViewport(0,0,v.x,v.y);sc.background=null;sc.fog=fog;bodies.forEach((b,i)=>b.visible=hide[i]);for(let y=0;y<EH;y++)flip.set(pix.subarray((EH-1-y)*EW*4,(EH-y)*EW*4),y*EW*4);busyEye=true;scanFor=E.scan;const copy=flip.slice();sg.putImageData(new ImageData(flip.slice(),EW,EH),0,0);worker.postMessage({id:eyeId,pic:copy.buffer},[copy.buffer])}
-function drawLook(){const E=lab.errands;lk.imageSmoothingEnabled=true;lk.drawImage(small,0,0,448,320);lk.font='600 20px Barlow, sans-serif';for(const q of E.seen){const [a,b,c,d]=q.box.map(v=>v*2),t=`${q.colour||''} ${q.kind}${q.far?` ${q.far.toFixed(1)} m`:''}`.trim(),k=q.colour?`rgb(${EY.COLOURS[q.colour].map(v=>v*255|0)})`:'#555',w=lk.measureText(t).width+12,x=Math.min(Math.max(a,0),448-w),y=Math.max(b-26,0);lk.strokeStyle=k;lk.lineWidth=4;lk.strokeRect(a,b,c-a,d-b);lk.fillStyle=k;lk.fillRect(x,y,w,26);lk.fillStyle=q.colour==='yellow'?'#17240f':'#fff';lk.fillText(t,x+6,y+20)}const n=E.known().length;$('lookt').textContent=n?`Things it remembers: ${n}`:'What its camera sees'}
+            // ---------- a house with things in it, and the robot's own eyes ----------
+            const tile = el('canvas', { width: 128, height: 128 }),
+              tg = tile.getContext('2d');
+            tg.fillStyle = '#d9dedd';
+            tg.fillRect(0, 0, 128, 128);
+            tg.fillStyle = '#cbd2d2';
+            tg.fillRect(0, 0, 64, 64);
+            tg.fillRect(64, 64, 64, 64);
+            const tiles = new T.CanvasTexture(tile);
+            tiles.wrapS = tiles.wrapT = T.RepeatWrapping;
+            tiles.colorSpace = T.SRGBColorSpace;
+            tiles.anisotropy = 8;
+            const tint = (n) => new T.Color().setRGB(...EY.COLOURS[n], T.SRGBColorSpace);
+            function thing(q) {
+              const r = L.rng(q.seed),
+                g = new T.Group(),
+                c = tint(q.colour),
+                M = (k = 1) => mat(c.clone().multiplyScalar(k), 0.6),
+                add = (geo, m, x, y, z, o) => {
+                  const e = new T.Mesh(geo, m);
+                  e.position.set(x, y, z);
+                  o && o(e);
+                  e.castShadow = e.receiveShadow = true;
+                  g.add(e);
+                  return e;
+                },
+                up = (e) => (e.rotation.x = Math.PI / 2),
+                B = (x, y, z) => new T.BoxGeometry(2 * x, 2 * y, 2 * z),
+                C = (a, b, h) => new T.CylinderGeometry(a, b, h, 24),
+                wood = mat(0x8a6238, 0.8);
+              if (q.kind === 'ball') {
+                const s = r.u(0.115, 0.145);
+                add(new T.SphereGeometry(s, 32, 20), M(), 0, 0, s);
+              }
+              if (q.kind === 'box') {
+                const a = r.u(0.13, 0.18),
+                  b = r.u(0.13, 0.18),
+                  h = r.u(0.12, 0.17);
+                add(B(a, b, h), M(), 0, 0, h);
+                add(B(a + 0.002, 0.02, h + 0.002), M(0.6), 0, 0, h);
+              }
+              if (q.kind === 'cone') {
+                add(B(0.14, 0.14, 0.012), M(0.7), 0, 0, 0.012);
+                add(C(0.014, 0.112, 0.4), M(), 0, 0, 0.22, up);
+                add(C(0.052, 0.073, 0.06), mat(0xf4f4f4, 0.6), 0, 0, 0.23, up);
+              }
+              if (q.kind === 'chair') {
+                const h = r.u(0.4, 0.46),
+                  s = 0.19;
+                for (const x of [-1, 1])
+                  for (const y of [-1, 1]) add(C(0.014, 0.014, h), wood, x * s, y * s, h / 2, up);
+                add(B(s + 0.02, s + 0.02, 0.018), M(), 0, 0, h);
+                add(B(0.015, s, 0.13), M(), -s, 0, h + 0.27);
+                for (const y of [-1, 1]) add(B(0.012, 0.012, 0.2), wood, -s, y * s, h + 0.2);
+              }
+              if (q.kind === 'plant') {
+                add(C(0.13, 0.11, 0.24), M(0.9), 0, 0, 0.12, up);
+                add(C(0.015, 0.015, 0.26), wood, 0, 0, 0.35, up);
+                for (let i = 0; i < 8; i++) {
+                  const a = i * 0.8 + r(),
+                    t = r.u(0.3, 1),
+                    e = add(
+                      new T.SphereGeometry(1, 12, 8),
+                      mat(
+                        new T.Color().setRGB(
+                          0.1 + 0.12 * r(),
+                          0.38 + 0.25 * r(),
+                          0.1 + 0.1 * r(),
+                          T.SRGBColorSpace,
+                        ),
+                        0.8,
+                      ),
+                      0.09 * Math.cos(a),
+                      0.09 * Math.sin(a),
+                      0.48 + 0.05 * r(),
+                    );
+                  e.scale.set(0.045, 0.016, 0.17);
+                  e.quaternion.setFromAxisAngle(new T.Vector3(-Math.sin(a), Math.cos(a), 0), t);
+                }
+              }
+              g.position.set(q.x, q.y, 0);
+              g.rotation.z = q.turn;
+              return g;
+            }
+            function furnish() {
+              for (const q of lab.things) obs.add(thing(q));
+              const w = lab.boxes[0],
+                h = lab.boxes[2],
+                m = new T.Mesh(
+                  new T.PlaneGeometry(2 * w.hx, 2 * h.hy),
+                  new T.MeshStandardMaterial({ map: tiles, roughness: 0.9 }),
+                );
+              tiles.repeat.set(2 * w.hx, 2 * h.hy);
+              m.position.set(w.x, h.y, -0.001);
+              m.receiveShadow = true;
+              obs.add(m);
+            }
+            // 5 times a second: a picture from its head, 224 x 160 pixels. The detector looks at it in a worker, so the robot keeps walking meanwhile
+            const EW = 224,
+              EH = 160,
+              eyeCam = new T.PerspectiveCamera(58, EW / EH, 0.05, 30),
+              sky = new T.Color(0xc9dbea),
+              pix = new Uint8Array(EW * EH * 4),
+              flip = new Uint8ClampedArray(EW * EH * 4),
+              lk = $('lookc').getContext('2d'),
+              small = el('canvas', { width: EW, height: EH }),
+              sg = small.getContext('2d');
+            let worker = null,
+              eyeId = 0,
+              busyEye = false,
+              pics = 0,
+              eyeMs = 0;
+            function openEyes() {
+              if (worker) return;
+              worker = new Worker('./eyes.js', { type: 'module' });
+              worker.onerror = (e) => {
+                console.error('eyes', e.message);
+                $('lookt').textContent = 'Its eyes could not start in this browser';
+              };
+              worker.onmessage = ({ data: d }) => {
+                busyEye = false;
+                if (d.id !== eyeId || !lab.errands) return;
+                eyeMs = d.ms;
+                lab.errands.saw(d.seen, scanFor);
+                pics++;
+                drawLook();
+              };
+            }
+            let scanFor = null;
+            function takePicture() {
+              const E = lab.errands;
+              if (!E?.fresh) return;
+              E.fresh = false;
+              if (busyEye || lab.up < 0.8) return;
+              openEyes();
+              const R = lab.R,
+                q = lab.data.qpos,
+                at = [0, 1, 2].map((i) => q[i] + R[3 * i] * 0.33 + R[3 * i + 2] * 0.06),
+                c8 = Math.cos(0.1396),
+                s8 = Math.sin(0.1396),
+                to = [0, 1, 2].map((i) => at[i] + R[3 * i] * c8 + R[3 * i + 2] * s8);
+              eyeCam.position.set(...at);
+              eyeCam.up.set(R[2], R[5], R[8]);
+              eyeCam.lookAt(...to);
+              const hide = bodies.map((b) => b.visible),
+                fog = sc.fog;
+              bodies.forEach((b) => (b.visible = false));
+              path.visible = dots.visible = rays.visible = false;
+              sc.fog = null;
+              sc.background = sky;
+              const pr = ren.getPixelRatio();
+              ren.setViewport(0, 0, EW / pr, EH / pr);
+              ren.setScissor(0, 0, EW / pr, EH / pr);
+              ren.setScissorTest(true);
+              ren.render(sc, eyeCam);
+              const gl = ren.getContext();
+              gl.readPixels(0, 0, EW, EH, gl.RGBA, gl.UNSIGNED_BYTE, pix);
+              ren.setScissorTest(false);
+              const v = ren.getSize(new T.Vector2());
+              ren.setViewport(0, 0, v.x, v.y);
+              sc.background = null;
+              sc.fog = fog;
+              bodies.forEach((b, i) => (b.visible = hide[i]));
+              for (let y = 0; y < EH; y++)
+                flip.set(pix.subarray((EH - 1 - y) * EW * 4, (EH - y) * EW * 4), y * EW * 4);
+              busyEye = true;
+              scanFor = E.scan;
+              const copy = flip.slice();
+              sg.putImageData(new ImageData(flip.slice(), EW, EH), 0, 0);
+              worker.postMessage({ id: eyeId, pic: copy.buffer }, [copy.buffer]);
+            }
+            function drawLook() {
+              const E = lab.errands;
+              lk.imageSmoothingEnabled = true;
+              lk.drawImage(small, 0, 0, 448, 320);
+              lk.font = '600 20px Barlow, sans-serif';
+              for (const q of E.seen) {
+                const [a, b, c, d] = q.box.map((v) => v * 2),
+                  t = `${q.colour || ''} ${q.kind}${q.far ? ` ${q.far.toFixed(1)} m` : ''}`.trim(),
+                  k = q.colour ? `rgb(${EY.COLOURS[q.colour].map((v) => (v * 255) | 0)})` : '#555',
+                  w = lk.measureText(t).width + 12,
+                  x = Math.min(Math.max(a, 0), 448 - w),
+                  y = Math.max(b - 26, 0);
+                lk.strokeStyle = k;
+                lk.lineWidth = 4;
+                lk.strokeRect(a, b, c - a, d - b);
+                lk.fillStyle = k;
+                lk.fillRect(x, y, w, 26);
+                lk.fillStyle = q.colour === 'yellow' ? '#17240f' : '#fff';
+                lk.fillText(t, x + 6, y + 20);
+              }
+              const n = E.known().length;
+              $('lookt').textContent = n ? `Things it remembers: ${n}` : 'What its camera sees';
+            }
 
-// ---------- state ----------
-const set={scene:'drive',brain:'steer',dial:undefined,ground:'hurdles',pieces:store.get('pieces',[{k:'hurdle',h:.12},{k:'box',h:.35},{k:'stairs',h:.1},{k:'wall',h:.3}]),world:{...WORLD}},dials={};let force=1.2,seed=11,ready=false,paused=false,slow=false,sense=false,wait=0,prev,cur,acc=0,last=0,cx=0,cy=0,cz=.3;
-const pose=()=>({p:Float32Array.from(lab.data.xpos),q:Float32Array.from(lab.data.xquat)});
-// the map it remembers belongs to one maze: same seed, same size. It is also kept in this browser for the next visit
-let mem=null,twice=false,moving=false;const key=()=>`${seed}/${set.dial}`;
-const keep=()=>{const m=lab.slam.save();mem={key:key(),seed,dial:set.dial,origin:lab.origin,map:m,first:mem?.key===key()?mem.first:lab.time};const b=Int8Array.from(m.odds,v=>Math.round(v*20));let t='';const u=new Uint8Array(b.buffer);for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));store.set('maze',{seed,dial:set.dial,origin:lab.origin,first:mem.first,odds:btoa(t)})};
-const recall=()=>{const m=store.get('maze',null);if(!m)return null;try{const u=Uint8Array.from(atob(m.odds),c=>c.charCodeAt(0));return{key:`${m.seed}/${m.dial}`,seed:m.seed,dial:m.dial,origin:m.origin,first:m.first,map:{odds:Float32Array.from(new Int8Array(u.buffer),v=>v/20),complete:true}}}catch{return null}};
-async function go(fresh=true){ready=false;if(L.needs(set).some(b=>!brains[b]))say('Loading its brain…');const mine={...set};await fetchBrains(mine);if(mine.scene!==set.scene||mine.brain!==set.brain)return;if(fresh){seed=Math.random()*1e9|0;set.place=null}lab.auto=false;lab.start({...set,world:{...set.world},memory:set.scene==='slam'&&mem?.key===key()?mem:undefined},seed);paint();prev=cur=pose();acc=0;wait=0;moving=false;cx=0;cy=0;ready=true;say('');shownSaid='';order();if(lab.errands){lk.fillStyle='#dfe7ea';lk.fillRect(0,0,448,320);$('lookt').textContent='What its camera sees';todo(true)}}
-function choose(id){if(!SCENES[id])id='drive';set.scene=id;const S=SCENES[id];set.brain=S.own;set.dial=S.dial?dials[id]??S.dial.at:undefined;[az,elv,dist]=HOMEVIEW[id]||[-1.0,.3,2.9];if(innerWidth<600)dist*=1.15;if(location.hash.slice(1)!==id)history.replaceState(null,'','#'+id);actsUI();ctlUI();testUI();learnUI();go()}
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h!==set.scene&&SCENES[h])choose(h)});
+            // ---------- state ----------
+            const set = {
+                scene: 'drive',
+                brain: 'steer',
+                dial: undefined,
+                ground: 'hurdles',
+                pieces: store.get('pieces', [
+                  { k: 'hurdle', h: 0.12 },
+                  { k: 'box', h: 0.35 },
+                  { k: 'stairs', h: 0.1 },
+                  { k: 'wall', h: 0.3 },
+                ]),
+                world: { ...WORLD },
+              },
+              dials = {};
+            let force = 1.2,
+              seed = 11,
+              ready = false,
+              paused = false,
+              slow = false,
+              sense = false,
+              wait = 0,
+              prev,
+              cur,
+              acc = 0,
+              last = 0,
+              cx = 0,
+              cy = 0,
+              cz = 0.3;
+            const pose = () => ({
+              p: Float32Array.from(lab.data.xpos),
+              q: Float32Array.from(lab.data.xquat),
+            });
+            // the map it remembers belongs to one maze: same seed, same size. It is also kept in this browser for the next visit
+            let mem = null,
+              twice = false,
+              moving = false;
+            const key = () => `${seed}/${set.dial}`;
+            const keep = () => {
+              const m = lab.slam.save();
+              mem = {
+                key: key(),
+                seed,
+                dial: set.dial,
+                origin: lab.origin,
+                map: m,
+                first: mem?.key === key() ? mem.first : lab.time,
+              };
+              const b = Int8Array.from(m.odds, (v) => Math.round(v * 20));
+              let t = '';
+              const u = new Uint8Array(b.buffer);
+              for (let i = 0; i < u.length; i += 8192)
+                t += String.fromCharCode(...u.subarray(i, i + 8192));
+              store.set('maze', {
+                seed,
+                dial: set.dial,
+                origin: lab.origin,
+                first: mem.first,
+                odds: btoa(t),
+              });
+            };
+            const recall = () => {
+              const m = store.get('maze', null);
+              if (!m) return null;
+              try {
+                const u = Uint8Array.from(atob(m.odds), (c) => c.charCodeAt(0));
+                return {
+                  key: `${m.seed}/${m.dial}`,
+                  seed: m.seed,
+                  dial: m.dial,
+                  origin: m.origin,
+                  first: m.first,
+                  map: {
+                    odds: Float32Array.from(new Int8Array(u.buffer), (v) => v / 20),
+                    complete: true,
+                  },
+                };
+              } catch {
+                return null;
+              }
+            };
+            async function go(fresh = true) {
+              ready = false;
+              if (L.needs(set).some((b) => !brains[b])) say('Loading its brain…');
+              const mine = { ...set };
+              await fetchBrains(mine);
+              if (mine.scene !== set.scene || mine.brain !== set.brain) return;
+              if (fresh) {
+                seed = (Math.random() * 1e9) | 0;
+                set.place = null;
+              }
+              lab.auto = false;
+              lab.start(
+                {
+                  ...set,
+                  world: { ...set.world },
+                  memory: set.scene === 'slam' && mem?.key === key() ? mem : undefined,
+                },
+                seed,
+              );
+              paint();
+              prev = cur = pose();
+              acc = 0;
+              wait = 0;
+              moving = false;
+              cx = 0;
+              cy = 0;
+              ready = true;
+              say('');
+              shownSaid = '';
+              order();
+              if (lab.errands) {
+                lk.fillStyle = '#dfe7ea';
+                lk.fillRect(0, 0, 448, 320);
+                $('lookt').textContent = 'What its camera sees';
+                todo(true);
+              }
+            }
+            function choose(id) {
+              if (!SCENES[id]) id = 'drive';
+              set.scene = id;
+              const S = SCENES[id];
+              set.brain = S.own;
+              set.dial = S.dial ? (dials[id] ?? S.dial.at) : undefined;
+              [az, elv, dist] = HOMEVIEW[id] || [-1.0, 0.3, 2.9];
+              if (innerWidth < 600) dist *= 1.15;
+              if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
+              actsUI();
+              ctlUI();
+              testUI();
+              learnUI();
+              go();
+            }
+            addEventListener('hashchange', () => {
+              const h = location.hash.slice(1);
+              if (h !== set.scene && SCENES[h]) choose(h);
+            });
 
-// ---------- panel: activities and controls ----------
-function actsUI(){const G={};for(const [k,s] of Object.entries(SCENES))(G[s.group]??=[]).push([k,s]);$('acts').replaceChildren(...Object.entries(G).map(([n,a])=>el('div',{className:'grp'},el('span',{textContent:n}),el('div',{className:'row'},...a.map(([k,s])=>{const b=el('button',{textContent:s.short||s.name,onclick:()=>choose(k)});b.setAttribute('aria-pressed',k===set.scene);return b})))))}
-const harder=(D,v)=>D.max>D.min?v>D.max+1e-9:v<D.max-1e-9;
-function slider({id,name,min,max,step,value,show,note,on}){const out=el('span'),sm=el('small'),i=el('input',{type:'range',id,min:Math.min(min,max),max:Math.max(min,max),step,value}),up=()=>{out.textContent=show(+i.value);const n=note?note(+i.value):'';sm.textContent=n;sm.className=n.startsWith('Beyond')?'over':''};i.oninput=()=>{up();on(+i.value,false)};i.onchange=()=>on(+i.value,true);up();return el('div',{className:'f'},el('div',{},el('label',{htmlFor:id,textContent:name}),out),i,sm)}
-const seg=(label,items,val,on)=>{const r=el('div',{className:'row',role:'group'});r.setAttribute('aria-label',label);items.forEach(([v,n])=>{const b=el('button',{textContent:n,onclick:()=>{on(v);[...r.children].forEach((x,i)=>x.setAttribute('aria-pressed',items[i][0]===v))}});b.setAttribute('aria-pressed',v===val);r.append(b)});return el('div',{className:'f'},el('div',{textContent:label}),r)};
-const HELP={find:'It has never seen this house. Type what you want in plain words. It explores, draws a map with its laser, recognises things with its own camera, and remembers where they are.',drive:'Arrow keys or WASD to drive, Q and E to step sideways, Shift to go slowly. Drag the view to look around.',build:'Add obstacles in the order you want them. The "One brain" has to work out by itself when to step and when to jump.',findway:'A new maze every time, closed all the way round, with one way in and one route to the target. The robot has no map. It sees 24 laser distances and remembers where it has already been. The orange dots show the path it took. Click inside the maze to move the target.',slam:'SLAM: it draws a map and works out where it is on that map, at the same time. It is never told its position. It only has a laser and a drifting count of its own steps. First it explores until nothing is left to see, then it walks to the target. Then it does the same maze again from memory. Click in the maze to send it somewhere else.',field:'Pillars inside a fence, so it has to go through them. Click the grass to move the target.',run:'No obstacles, just speed. It is probably faster than the real robot could manage.',flip:'Try it on the Moon: open World and lower the gravity.',mixed:'Hurdles, a box, stairs and a wall in random order.',ice:'Lower grip is harder. Rubber on a dry floor is about 0.8.',getup:'180° is flat on its back.',stand:'',spin:'',dance:'',pick:'Click or tap the grass to put the cube there. The legs are a trained brain. The arm works out its joint angles 50 times a second, so the hand stays steady while the body sways. Then try the Steering brain: it never practised with an arm on its back.',door:'The door is locked until the handle is pressed down. The robot starts somewhere new each time. Push it while it works and see if it recovers.',carry:'The box is loose in a shallow tray, and the robot is not told its weight.'};
-function ctlUI(){const S=SCENES[set.scene],h=$('ctl');h.replaceChildren();if(HELP[set.scene])h.append(el('p',{className:'dim',textContent:HELP[set.scene]}));
-  if(set.scene==='drive'){const k=el('div',{id:'keys'});for(const [q,t,n] of[['x','↖','Step left'],['f','↑','Forward'],['y','↗','Step right'],['l','←','Turn left'],['b','↓','Back'],['r','→','Turn right']]){const b=el('button',{textContent:t,ariaLabel:n});b.dataset.k=q;b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);held.add(q);order()};b.onpointerup=b.onpointercancel=()=>{held.delete(q);order()};b.onclick=e=>{if(e.detail===0){held.add(q);order();setTimeout(()=>{held.delete(q);order()},600)}};k.append(b)}h.append(k);
-    h.append(el('div',{className:'row f',id:'tricks'},...[['dance','Dance'],['spin','Spin'],['stand','Stand up tall'],['flip','Backflip']].map(([k,t])=>{const b=el('button',{textContent:t,onclick:()=>{b.blur();if(['getup','flip'].includes(lab.trick))return;lab.do(lab.trick===k?null:k)}});b.dataset.trick=k;return b}),el('button',{textContent:'Knock it over',onclick:e=>{e.target.blur();lab.tip()}})))}
-  if(set.scene==='find'){const i=el('input',{type:'text',id:'say',placeholder:'find the red ball, then come back and dance',autocomplete:'off',enterKeyHint:'go',maxLength:160}),send=t=>{if(!ready||!lab.errands)return;i.value=t;lab.errands.order(t);todo(true)},f=el('form',{id:'ask',onsubmit:e=>{e.preventDefault();i.blur();send(i.value.trim()||i.placeholder)}},i,el('button',{className:'go',textContent:'Go'}));i.setAttribute('aria-label','Tell the robot what to do');h.append(f,el('ol',{id:'todo'}),el('div',{className:'f'},el('div',{textContent:'Or try'}),el('div',{className:'row'},...['Find the red ball, then come back and dance','Explore the house and tell me what you saw','Go to a chair, wait 3 seconds, then find a plant','Do a backflip, then find a box','Walk 2 metres, turn around and spin'].map(t=>el('button',{textContent:t,style:'text-align:left;font-weight:500;padding:8px 12px',onclick:e=>{e.target.blur();send(t)}})))),el('p',{className:'dim',textContent:'It knows balls, boxes, cones, chairs and plants, in red, green, blue, yellow, purple and orange. This page understands orders by keywords. The Python version uses a language model.'}));todo(true)}
-  if(S.arm){h.append(el('ol',{id:'jobs'}));if(set.scene==='pick')h.append(seg('A click on the grass moves',[['cube','The cube'],['box','The box']],moveWhat,v=>moveWhat=v));jobsWas=''}
-  if(set.scene==='build'){const O={hurdle:['Hurdle',.02,.26,.12,.16],blocks:['Blocks',.02,.24,.1,.14],stairs:['Stairs',.02,.2,.1,.13],box:['Box',.1,.65,.35,.5],wall:['Wall',.1,.55,.3,.4],ramp:['Ramp',5,38,15,null]},show=(k,v)=>k==='ramp'?v+'°':Math.round(v*100)+' cm',ol=el('ol'),save=()=>{store.set('pieces',set.pieces);list();go(false)};
-    const list=()=>ol.replaceChildren(...(set.pieces.length?set.pieces.map((p,i)=>el('li',{},el('span',{textContent:`${O[p.k][0]}, ${show(p.k,p.h)}`}),el('span',{},...(i?[el('button',{textContent:'↑',ariaLabel:'Move earlier',onclick:()=>{[set.pieces[i-1],set.pieces[i]]=[p,set.pieces[i-1]];save()}})]:[]),el('button',{textContent:'Remove',onclick:()=>{set.pieces.splice(i,1);save()}})))):[el('li',{textContent:'No obstacles yet'})]));list();let k='hurdle',v=O[k][3];const slot=el('div'),pick=()=>slot.replaceChildren(slider({id:'ph',name:'Height',min:O[k][1],max:O[k][2],step:k==='ramp'?1:.01,value:v=O[k][3],show:x=>show(k,x),note:x=>k==='ramp'?'This brain never trained on ramps':x>O[k][4]?'Beyond anything it practised':'',on:x=>v=x}));pick();
-    h.append(ol,seg('Add an obstacle',Object.entries(O).map(([a,b])=>[a,b[0]]),k,x=>{k=x;pick()}),slot,el('div',{className:'row f'},el('button',{className:'go',textContent:'Add to the course',onclick:()=>{if(set.pieces.length<9){set.pieces.push({k,h:v});save()}else say('Nine obstacles is the most')}}),el('button',{textContent:'Surprise me',onclick:()=>{const K=['hurdle','blocks','stairs','box','wall'];set.pieces=Array.from({length:5},()=>{const a=K[Math.random()*5|0];return{k:a,h:+(O[a][3]*(.7+Math.random()*.6)).toFixed(2)}});save()}})))}
-  if(S.dial){const D=S.dial;h.append(slider({id:'dial',name:D.name,min:D.min,max:D.top,step:D.step,value:set.dial,show:D.show,note:v=>set.scene==='slam'?'':harder(D,v)?'Beyond anything it practised':`Hardest in training: ${D.show(D.max)}`,on:(v,end)=>{set.dial=dials[set.scene]=v;if(end)go(false)}}))}
-  if(set.scene==='slam')h.append(el('div',{className:'row f'},el('button',{textContent:'Forget the map',onclick:e=>{e.target.blur();mem=null;go(false)}}),el('button',{textContent:'Return to the last maze it mapped',onclick:e=>{e.target.blur();const m=recall();if(!m)return say('It hasn’t finished a map yet');mem=m;seed=m.seed;set.dial=dials.slam=m.dial;ctlUI();go(false)}})));
-  if(set.scene==='carry')h.append(seg('Ground',[['flat','Flat'],['blocks','Blocks'],['hurdles','Low hurdles']],set.ground,v=>{set.ground=v;go()}));
-  if(S.brains.length>1)h.append(seg('Brain',S.brains.map(b=>[b,BRAINS[b]]),set.brain,v=>{set.brain=v;learnUI();testUI();go(false)}));
-  if(S.brains.includes('camera')){const i=el('input',{type:'checkbox',id:'cover',checked:set.world.cover,onchange:()=>{set.world.cover=i.checked;go(false)}});h.append(el('label',{className:'chk'},i,'Cover the camera (camera walker only)'))}
-  h.append(slider({id:'ps',name:'Push strength',min:.2,max:3,step:.1,value:force,show:v=>v.toFixed(1)+' m/s',note:v=>v<=.6?'A nudge':v<=1.2?'A firm push':v<=2?'A hard shove':'Close to its limit, or past it',on:v=>force=v}),el('div',{className:'row'},...[['Push left',0,1],['Push right',0,-1],['Push forward',1,0],['Push back',-1,0]].map(([t,x,y])=>el('button',{textContent:t,onclick:e=>{e.target.blur();lab.shove(x*force,y*force)}}))))}
-let moveWhat='cube',jobsWas='';function jobs(){const A=lab.arm,o=$('jobs');if(!A||!o)return;const fell=lab.state==='fell'||lab.state==='stuck',k=A.kind+A.at+fell+A.tries;if(k===jobsWas)return;jobsWas=k;o.replaceChildren(...AR.STEPS[A.kind].map((t,i)=>el('li',{className:i<A.at?'':i>A.at?'later':fell?'no':'now'},el('b',{textContent:i<A.at?'✓':i>A.at?'·':fell?'✗':'▸'}),el('span',{textContent:t+(i===A.at&&i===0&&A.tries>1?`, try ${A.tries}`:'')}))))}
-// move the cube or the box to a spot on the grass, then start again
-function putDown(p){const A=lab.arm,o={cube:[...A.cube],box:[...A.box]},d=Math.hypot(p.x,p.y),other=moveWhat==='cube'?o.box:o.cube;if(d<1||d>3.5)return say('Pick a spot 1 to 3.5 metres from where the robot starts');if(Math.hypot(p.x-other[0],p.y-other[1])<1)return say('Leave at least a metre between the cube and the box');o[moveWhat]=[p.x,p.y];set.place=o;go(false)}
-let todoWas='';function todo(force){const E=lab.errands,o=$('todo');if(!E||!o)return;const rows=[...E.done.map(q=>[q.ok?'✓':'✗',HO.label(q)+(q.note&&!q.ok&&q.do!=='sorry'?`. ${q.note}`:''),q.ok?'':'no']),...(E.now?[['▸',HO.label(E.now),'now']]:[]),...E.steps.map(q=>['·',HO.label(q),'later'])],k=JSON.stringify(rows);if(k===todoWas&&!force)return;todoWas=k;o.hidden=!rows.length;o.replaceChildren(...rows.map(([a,t,c])=>el('li',{className:c},el('b',{textContent:a}),el('span',{textContent:t}))))}
-function worldUI(){const W=set.world,h=$('wld'),re=()=>go(false),S=(id,name,min,max,step,show,note)=>slider({id,name,min,max,step,value:W[id]??.8,show,note,on:(v,e)=>{W[id]=v;if(id==='grip')auto.checked=false;if(e)re()}});
-  const auto=el('input',{type:'checkbox',id:'autog',checked:W.grip===null,onchange:()=>{W.grip=auto.checked?null:+$('grip').value;re()}}),sh=el('input',{type:'checkbox',id:'shv',checked:W.shoves,onchange:()=>{W.shoves=sh.checked;re()}});const preset=(t,o)=>el('button',{textContent:t,onclick:()=>{Object.assign(W,o);worldUI();re()}});
-  h.replaceChildren(el('p',{className:'dim',textContent:'Change the physics or the robot, for any activity and any test. Only the "Ready for reality" brain practised with these problems.'}),el('div',{className:'row f'},preset('Normal',WORLD),preset('Moon',{gravity:1.62}),preset('Mars',{gravity:3.72}),preset('Worst case',WORST)),
-  S('gravity','Gravity',1,16,.01,v=>v.toFixed(1)+' m/s²',v=>Math.abs(v-9.81)<.05?'Earth':v<2?'About the Moon':v>3.4&&v<4?'About Mars':''),S('weight','Extra weight on its body',0,12,.5,v=>v+' kg',v=>v>4?'Beyond anything it practised':''),S('strength','Motor strength',1,.3,.01,v=>Math.round(v*100)+'%',v=>v<.7?'Beyond anything it practised':''),S('noise','Sensor noise',0,2,.05,v=>Math.round(v*100)+'%',v=>v>1?'Beyond anything it practised':''),S('delay','Late commands',0,2,1,v=>v*20+' ms'),S('grip','Floor grip',1,.05,.01,v=>W.grip===null?'normal':v.toFixed(2)),
-  el('label',{className:'chk'},auto,'Use the normal floor'),el('label',{className:'chk'},sh,'Random shoves'),S('push','Random shove strength',.2,2.5,.1,v=>'up to '+v.toFixed(1)+' m/s',()=>'Used by random shoves, and always by the tests'))}
+            // ---------- panel: activities and controls ----------
+            function actsUI() {
+              const G = {};
+              for (const [k, s] of Object.entries(SCENES)) (G[s.group] ??= []).push([k, s]);
+              $('acts').replaceChildren(
+                ...Object.entries(G).map(([n, a]) =>
+                  el(
+                    'div',
+                    { className: 'grp' },
+                    el('span', { textContent: n }),
+                    el(
+                      'div',
+                      { className: 'row' },
+                      ...a.map(([k, s]) => {
+                        const b = el('button', {
+                          textContent: s.short || s.name,
+                          onclick: () => choose(k),
+                        });
+                        b.setAttribute('aria-pressed', k === set.scene);
+                        return b;
+                      }),
+                    ),
+                  ),
+                ),
+              );
+            }
+            const harder = (D, v) => (D.max > D.min ? v > D.max + 1e-9 : v < D.max - 1e-9);
+            function slider({ id, name, min, max, step, value, show, note, on }) {
+              const out = el('span'),
+                sm = el('small'),
+                i = el('input', {
+                  type: 'range',
+                  id,
+                  min: Math.min(min, max),
+                  max: Math.max(min, max),
+                  step,
+                  value,
+                }),
+                up = () => {
+                  out.textContent = show(+i.value);
+                  const n = note ? note(+i.value) : '';
+                  sm.textContent = n;
+                  sm.className = n.startsWith('Beyond') ? 'over' : '';
+                };
+              i.oninput = () => {
+                up();
+                on(+i.value, false);
+              };
+              i.onchange = () => on(+i.value, true);
+              up();
+              return el(
+                'div',
+                { className: 'f' },
+                el('div', {}, el('label', { htmlFor: id, textContent: name }), out),
+                i,
+                sm,
+              );
+            }
+            const seg = (label, items, val, on) => {
+              const r = el('div', { className: 'row', role: 'group' });
+              r.setAttribute('aria-label', label);
+              items.forEach(([v, n]) => {
+                const b = el('button', {
+                  textContent: n,
+                  onclick: () => {
+                    on(v);
+                    [...r.children].forEach((x, i) =>
+                      x.setAttribute('aria-pressed', items[i][0] === v),
+                    );
+                  },
+                });
+                b.setAttribute('aria-pressed', v === val);
+                r.append(b);
+              });
+              return el('div', { className: 'f' }, el('div', { textContent: label }), r);
+            };
+            const HELP = {
+              find: 'It has never seen this house. Type what you want in plain words. It explores, draws a map with its laser, recognises things with its own camera, and remembers where they are.',
+              drive:
+                'Arrow keys or WASD to drive, Q and E to step sideways, Shift to go slowly. Drag the view to look around.',
+              build:
+                'Add obstacles in the order you want them. The "One brain" has to work out by itself when to step and when to jump.',
+              findway:
+                'A new maze every time, closed all the way round, with one way in and one route to the target. The robot has no map. It sees 24 laser distances and remembers where it has already been. The orange dots show the path it took. Click inside the maze to move the target.',
+              slam: 'SLAM: it draws a map and works out where it is on that map, at the same time. It is never told its position. It only has a laser and a drifting count of its own steps. First it explores until nothing is left to see, then it walks to the target. Then it does the same maze again from memory. Click in the maze to send it somewhere else.',
+              field:
+                'Pillars inside a fence, so it has to go through them. Click the grass to move the target.',
+              run: 'No obstacles, just speed. It is probably faster than the real robot could manage.',
+              flip: 'Try it on the Moon: open World and lower the gravity.',
+              mixed: 'Hurdles, a box, stairs and a wall in random order.',
+              ice: 'Lower grip is harder. Rubber on a dry floor is about 0.8.',
+              getup: '180° is flat on its back.',
+              stand: '',
+              spin: '',
+              dance: '',
+              pick: 'Click or tap the grass to put the cube there. The legs are a trained brain. The arm works out its joint angles 50 times a second, so the hand stays steady while the body sways. Then try the Steering brain: it never practised with an arm on its back.',
+              door: 'The door is locked until the handle is pressed down. The robot starts somewhere new each time. Push it while it works and see if it recovers.',
+              carry: 'The box is loose in a shallow tray, and the robot is not told its weight.',
+            };
+            function ctlUI() {
+              const S = SCENES[set.scene],
+                h = $('ctl');
+              h.replaceChildren();
+              if (HELP[set.scene])
+                h.append(el('p', { className: 'dim', textContent: HELP[set.scene] }));
+              if (set.scene === 'drive') {
+                const k = el('div', { id: 'keys' });
+                for (const [q, t, n] of [
+                  ['x', '↖', 'Step left'],
+                  ['f', '↑', 'Forward'],
+                  ['y', '↗', 'Step right'],
+                  ['l', '←', 'Turn left'],
+                  ['b', '↓', 'Back'],
+                  ['r', '→', 'Turn right'],
+                ]) {
+                  const b = el('button', { textContent: t, ariaLabel: n });
+                  b.dataset.k = q;
+                  b.onpointerdown = (e) => {
+                    b.setPointerCapture(e.pointerId);
+                    held.add(q);
+                    order();
+                  };
+                  b.onpointerup = b.onpointercancel = () => {
+                    held.delete(q);
+                    order();
+                  };
+                  b.onclick = (e) => {
+                    if (e.detail === 0) {
+                      held.add(q);
+                      order();
+                      setTimeout(() => {
+                        held.delete(q);
+                        order();
+                      }, 600);
+                    }
+                  };
+                  k.append(b);
+                }
+                h.append(k);
+                h.append(
+                  el(
+                    'div',
+                    { className: 'row f', id: 'tricks' },
+                    ...[
+                      ['dance', 'Dance'],
+                      ['spin', 'Spin'],
+                      ['stand', 'Stand up tall'],
+                      ['flip', 'Backflip'],
+                    ].map(([k, t]) => {
+                      const b = el('button', {
+                        textContent: t,
+                        onclick: () => {
+                          b.blur();
+                          if (['getup', 'flip'].includes(lab.trick)) return;
+                          lab.do(lab.trick === k ? null : k);
+                        },
+                      });
+                      b.dataset.trick = k;
+                      return b;
+                    }),
+                    el('button', {
+                      textContent: 'Knock it over',
+                      onclick: (e) => {
+                        e.target.blur();
+                        lab.tip();
+                      },
+                    }),
+                  ),
+                );
+              }
+              if (set.scene === 'find') {
+                const i = el('input', {
+                    type: 'text',
+                    id: 'say',
+                    placeholder: 'find the red ball, then come back and dance',
+                    autocomplete: 'off',
+                    enterKeyHint: 'go',
+                    maxLength: 160,
+                  }),
+                  send = (t) => {
+                    if (!ready || !lab.errands) return;
+                    i.value = t;
+                    lab.errands.order(t);
+                    todo(true);
+                  },
+                  f = el(
+                    'form',
+                    {
+                      id: 'ask',
+                      onsubmit: (e) => {
+                        e.preventDefault();
+                        i.blur();
+                        send(i.value.trim() || i.placeholder);
+                      },
+                    },
+                    i,
+                    el('button', { className: 'go', textContent: 'Go' }),
+                  );
+                i.setAttribute('aria-label', 'Tell the robot what to do');
+                h.append(
+                  f,
+                  el('ol', { id: 'todo' }),
+                  el(
+                    'div',
+                    { className: 'f' },
+                    el('div', { textContent: 'Or try' }),
+                    el(
+                      'div',
+                      { className: 'row' },
+                      ...[
+                        'Find the red ball, then come back and dance',
+                        'Explore the house and tell me what you saw',
+                        'Go to a chair, wait 3 seconds, then find a plant',
+                        'Do a backflip, then find a box',
+                        'Walk 2 metres, turn around and spin',
+                      ].map((t) =>
+                        el('button', {
+                          textContent: t,
+                          style: 'text-align:left;font-weight:500;padding:8px 12px',
+                          onclick: (e) => {
+                            e.target.blur();
+                            send(t);
+                          },
+                        }),
+                      ),
+                    ),
+                  ),
+                  el('p', {
+                    className: 'dim',
+                    textContent:
+                      'It knows balls, boxes, cones, chairs and plants, in red, green, blue, yellow, purple and orange. This page understands orders by keywords. The Python version uses a language model.',
+                  }),
+                );
+                todo(true);
+              }
+              if (S.arm) {
+                h.append(el('ol', { id: 'jobs' }));
+                if (set.scene === 'pick')
+                  h.append(
+                    seg(
+                      'A click on the grass moves',
+                      [
+                        ['cube', 'The cube'],
+                        ['box', 'The box'],
+                      ],
+                      moveWhat,
+                      (v) => (moveWhat = v),
+                    ),
+                  );
+                jobsWas = '';
+              }
+              if (set.scene === 'build') {
+                const O = {
+                    hurdle: ['Hurdle', 0.02, 0.26, 0.12, 0.16],
+                    blocks: ['Blocks', 0.02, 0.24, 0.1, 0.14],
+                    stairs: ['Stairs', 0.02, 0.2, 0.1, 0.13],
+                    box: ['Box', 0.1, 0.65, 0.35, 0.5],
+                    wall: ['Wall', 0.1, 0.55, 0.3, 0.4],
+                    ramp: ['Ramp', 5, 38, 15, null],
+                  },
+                  show = (k, v) => (k === 'ramp' ? v + '°' : Math.round(v * 100) + ' cm'),
+                  ol = el('ol'),
+                  save = () => {
+                    store.set('pieces', set.pieces);
+                    list();
+                    go(false);
+                  };
+                const list = () =>
+                  ol.replaceChildren(
+                    ...(set.pieces.length
+                      ? set.pieces.map((p, i) =>
+                          el(
+                            'li',
+                            {},
+                            el('span', { textContent: `${O[p.k][0]}, ${show(p.k, p.h)}` }),
+                            el(
+                              'span',
+                              {},
+                              ...(i
+                                ? [
+                                    el('button', {
+                                      textContent: '↑',
+                                      ariaLabel: 'Move earlier',
+                                      onclick: () => {
+                                        [set.pieces[i - 1], set.pieces[i]] = [p, set.pieces[i - 1]];
+                                        save();
+                                      },
+                                    }),
+                                  ]
+                                : []),
+                              el('button', {
+                                textContent: 'Remove',
+                                onclick: () => {
+                                  set.pieces.splice(i, 1);
+                                  save();
+                                },
+                              }),
+                            ),
+                          ),
+                        )
+                      : [el('li', { textContent: 'No obstacles yet' })]),
+                  );
+                list();
+                let k = 'hurdle',
+                  v = O[k][3];
+                const slot = el('div'),
+                  pick = () =>
+                    slot.replaceChildren(
+                      slider({
+                        id: 'ph',
+                        name: 'Height',
+                        min: O[k][1],
+                        max: O[k][2],
+                        step: k === 'ramp' ? 1 : 0.01,
+                        value: (v = O[k][3]),
+                        show: (x) => show(k, x),
+                        note: (x) =>
+                          k === 'ramp'
+                            ? 'This brain never trained on ramps'
+                            : x > O[k][4]
+                              ? 'Beyond anything it practised'
+                              : '',
+                        on: (x) => (v = x),
+                      }),
+                    );
+                pick();
+                h.append(
+                  ol,
+                  seg(
+                    'Add an obstacle',
+                    Object.entries(O).map(([a, b]) => [a, b[0]]),
+                    k,
+                    (x) => {
+                      k = x;
+                      pick();
+                    },
+                  ),
+                  slot,
+                  el(
+                    'div',
+                    { className: 'row f' },
+                    el('button', {
+                      className: 'go',
+                      textContent: 'Add to the course',
+                      onclick: () => {
+                        if (set.pieces.length < 9) {
+                          set.pieces.push({ k, h: v });
+                          save();
+                        } else say('Nine obstacles is the most');
+                      },
+                    }),
+                    el('button', {
+                      textContent: 'Surprise me',
+                      onclick: () => {
+                        const K = ['hurdle', 'blocks', 'stairs', 'box', 'wall'];
+                        set.pieces = Array.from({ length: 5 }, () => {
+                          const a = K[(Math.random() * 5) | 0];
+                          return { k: a, h: +(O[a][3] * (0.7 + Math.random() * 0.6)).toFixed(2) };
+                        });
+                        save();
+                      },
+                    }),
+                  ),
+                );
+              }
+              if (S.dial) {
+                const D = S.dial;
+                h.append(
+                  slider({
+                    id: 'dial',
+                    name: D.name,
+                    min: D.min,
+                    max: D.top,
+                    step: D.step,
+                    value: set.dial,
+                    show: D.show,
+                    note: (v) =>
+                      set.scene === 'slam'
+                        ? ''
+                        : harder(D, v)
+                          ? 'Beyond anything it practised'
+                          : `Hardest in training: ${D.show(D.max)}`,
+                    on: (v, end) => {
+                      set.dial = dials[set.scene] = v;
+                      if (end) go(false);
+                    },
+                  }),
+                );
+              }
+              if (set.scene === 'slam')
+                h.append(
+                  el(
+                    'div',
+                    { className: 'row f' },
+                    el('button', {
+                      textContent: 'Forget the map',
+                      onclick: (e) => {
+                        e.target.blur();
+                        mem = null;
+                        go(false);
+                      },
+                    }),
+                    el('button', {
+                      textContent: 'Return to the last maze it mapped',
+                      onclick: (e) => {
+                        e.target.blur();
+                        const m = recall();
+                        if (!m) return say('It hasn’t finished a map yet');
+                        mem = m;
+                        seed = m.seed;
+                        set.dial = dials.slam = m.dial;
+                        ctlUI();
+                        go(false);
+                      },
+                    }),
+                  ),
+                );
+              if (set.scene === 'carry')
+                h.append(
+                  seg(
+                    'Ground',
+                    [
+                      ['flat', 'Flat'],
+                      ['blocks', 'Blocks'],
+                      ['hurdles', 'Low hurdles'],
+                    ],
+                    set.ground,
+                    (v) => {
+                      set.ground = v;
+                      go();
+                    },
+                  ),
+                );
+              if (S.brains.length > 1)
+                h.append(
+                  seg(
+                    'Brain',
+                    S.brains.map((b) => [b, BRAINS[b]]),
+                    set.brain,
+                    (v) => {
+                      set.brain = v;
+                      learnUI();
+                      testUI();
+                      go(false);
+                    },
+                  ),
+                );
+              if (S.brains.includes('camera')) {
+                const i = el('input', {
+                  type: 'checkbox',
+                  id: 'cover',
+                  checked: set.world.cover,
+                  onchange: () => {
+                    set.world.cover = i.checked;
+                    go(false);
+                  },
+                });
+                h.append(
+                  el('label', { className: 'chk' }, i, 'Cover the camera (camera walker only)'),
+                );
+              }
+              h.append(
+                slider({
+                  id: 'ps',
+                  name: 'Push strength',
+                  min: 0.2,
+                  max: 3,
+                  step: 0.1,
+                  value: force,
+                  show: (v) => v.toFixed(1) + ' m/s',
+                  note: (v) =>
+                    v <= 0.6
+                      ? 'A nudge'
+                      : v <= 1.2
+                        ? 'A firm push'
+                        : v <= 2
+                          ? 'A hard shove'
+                          : 'Close to its limit, or past it',
+                  on: (v) => (force = v),
+                }),
+                el(
+                  'div',
+                  { className: 'row' },
+                  ...[
+                    ['Push left', 0, 1],
+                    ['Push right', 0, -1],
+                    ['Push forward', 1, 0],
+                    ['Push back', -1, 0],
+                  ].map(([t, x, y]) =>
+                    el('button', {
+                      textContent: t,
+                      onclick: (e) => {
+                        e.target.blur();
+                        lab.shove(x * force, y * force);
+                      },
+                    }),
+                  ),
+                ),
+              );
+            }
+            let moveWhat = 'cube',
+              jobsWas = '';
+            function jobs() {
+              const A = lab.arm,
+                o = $('jobs');
+              if (!A || !o) return;
+              const fell = lab.state === 'fell' || lab.state === 'stuck',
+                k = A.kind + A.at + fell + A.tries;
+              if (k === jobsWas) return;
+              jobsWas = k;
+              o.replaceChildren(
+                ...AR.STEPS[A.kind].map((t, i) =>
+                  el(
+                    'li',
+                    { className: i < A.at ? '' : i > A.at ? 'later' : fell ? 'no' : 'now' },
+                    el('b', { textContent: i < A.at ? '✓' : i > A.at ? '·' : fell ? '✗' : '▸' }),
+                    el('span', {
+                      textContent:
+                        t + (i === A.at && i === 0 && A.tries > 1 ? `, try ${A.tries}` : ''),
+                    }),
+                  ),
+                ),
+              );
+            }
+            // move the cube or the box to a spot on the grass, then start again
+            function putDown(p) {
+              const A = lab.arm,
+                o = { cube: [...A.cube], box: [...A.box] },
+                d = Math.hypot(p.x, p.y),
+                other = moveWhat === 'cube' ? o.box : o.cube;
+              if (d < 1 || d > 3.5)
+                return say('Pick a spot 1 to 3.5 metres from where the robot starts');
+              if (Math.hypot(p.x - other[0], p.y - other[1]) < 1)
+                return say('Leave at least a metre between the cube and the box');
+              o[moveWhat] = [p.x, p.y];
+              set.place = o;
+              go(false);
+            }
+            let todoWas = '';
+            function todo(force) {
+              const E = lab.errands,
+                o = $('todo');
+              if (!E || !o) return;
+              const rows = [
+                  ...E.done.map((q) => [
+                    q.ok ? '✓' : '✗',
+                    HO.label(q) + (q.note && !q.ok && q.do !== 'sorry' ? `. ${q.note}` : ''),
+                    q.ok ? '' : 'no',
+                  ]),
+                  ...(E.now ? [['▸', HO.label(E.now), 'now']] : []),
+                  ...E.steps.map((q) => ['·', HO.label(q), 'later']),
+                ],
+                k = JSON.stringify(rows);
+              if (k === todoWas && !force) return;
+              todoWas = k;
+              o.hidden = !rows.length;
+              o.replaceChildren(
+                ...rows.map(([a, t, c]) =>
+                  el(
+                    'li',
+                    { className: c },
+                    el('b', { textContent: a }),
+                    el('span', { textContent: t }),
+                  ),
+                ),
+              );
+            }
+            function worldUI() {
+              const W = set.world,
+                h = $('wld'),
+                re = () => go(false),
+                S = (id, name, min, max, step, show, note) =>
+                  slider({
+                    id,
+                    name,
+                    min,
+                    max,
+                    step,
+                    value: W[id] ?? 0.8,
+                    show,
+                    note,
+                    on: (v, e) => {
+                      W[id] = v;
+                      if (id === 'grip') auto.checked = false;
+                      if (e) re();
+                    },
+                  });
+              const auto = el('input', {
+                  type: 'checkbox',
+                  id: 'autog',
+                  checked: W.grip === null,
+                  onchange: () => {
+                    W.grip = auto.checked ? null : +$('grip').value;
+                    re();
+                  },
+                }),
+                sh = el('input', {
+                  type: 'checkbox',
+                  id: 'shv',
+                  checked: W.shoves,
+                  onchange: () => {
+                    W.shoves = sh.checked;
+                    re();
+                  },
+                });
+              const preset = (t, o) =>
+                el('button', {
+                  textContent: t,
+                  onclick: () => {
+                    Object.assign(W, o);
+                    worldUI();
+                    re();
+                  },
+                });
+              h.replaceChildren(
+                el('p', {
+                  className: 'dim',
+                  textContent:
+                    'Change the physics or the robot, for any activity and any test. Only the "Ready for reality" brain practised with these problems.',
+                }),
+                el(
+                  'div',
+                  { className: 'row f' },
+                  preset('Normal', WORLD),
+                  preset('Moon', { gravity: 1.62 }),
+                  preset('Mars', { gravity: 3.72 }),
+                  preset('Worst case', WORST),
+                ),
+                S(
+                  'gravity',
+                  'Gravity',
+                  1,
+                  16,
+                  0.01,
+                  (v) => v.toFixed(1) + ' m/s²',
+                  (v) =>
+                    Math.abs(v - 9.81) < 0.05
+                      ? 'Earth'
+                      : v < 2
+                        ? 'About the Moon'
+                        : v > 3.4 && v < 4
+                          ? 'About Mars'
+                          : '',
+                ),
+                S(
+                  'weight',
+                  'Extra weight on its body',
+                  0,
+                  12,
+                  0.5,
+                  (v) => v + ' kg',
+                  (v) => (v > 4 ? 'Beyond anything it practised' : ''),
+                ),
+                S(
+                  'strength',
+                  'Motor strength',
+                  1,
+                  0.3,
+                  0.01,
+                  (v) => Math.round(v * 100) + '%',
+                  (v) => (v < 0.7 ? 'Beyond anything it practised' : ''),
+                ),
+                S(
+                  'noise',
+                  'Sensor noise',
+                  0,
+                  2,
+                  0.05,
+                  (v) => Math.round(v * 100) + '%',
+                  (v) => (v > 1 ? 'Beyond anything it practised' : ''),
+                ),
+                S('delay', 'Late commands', 0, 2, 1, (v) => v * 20 + ' ms'),
+                S('grip', 'Floor grip', 1, 0.05, 0.01, (v) =>
+                  W.grip === null ? 'normal' : v.toFixed(2),
+                ),
+                el('label', { className: 'chk' }, auto, 'Use the normal floor'),
+                el('label', { className: 'chk' }, sh, 'Random shoves'),
+                S(
+                  'push',
+                  'Random shove strength',
+                  0.2,
+                  2.5,
+                  0.1,
+                  (v) => 'up to ' + v.toFixed(1) + ' m/s',
+                  () => 'Used by random shoves, and always by the tests',
+                ),
+              );
+            }
 
-// ---------- tests ----------
-let log=store.get('log',[]),stop=false,busy=false;const changed=()=>{const W=set.world,o=[];if(Math.abs(W.gravity-9.81)>.02)o.push(`gravity ${W.gravity.toFixed(1)}`);if(W.weight)o.push(`+${W.weight} kg`);if(W.strength!==1)o.push(`motors ${Math.round(W.strength*100)}%`);if(W.noise)o.push(`noise ${Math.round(W.noise*100)}%`);if(W.delay)o.push(`${W.delay*20} ms late`);if(W.grip!==null)o.push(`grip ${W.grip.toFixed(2)}`);if(W.cover)o.push('camera covered');if(W.push!==.5)o.push(`shoves to ${W.push.toFixed(1)} m/s`);return o.join(', ')};
-function testUI(){const S=SCENES[set.scene],F=set.scene==='find';$('runs').disabled=$('t1').disabled=F;if(F){$('t2').hidden=$('t3').hidden=true;$('sweep').replaceChildren();$('tdesc').textContent='Testing this needs its camera, so it can’t run hidden here. We ran this page through 40 new houses, asking for a random thing each time. It really stood in front of the right one in 39. Once it mistook something else for it.';logUI();return}$('tdesc').textContent=`A run counts if the robot can ${S.test||'reach the finish line without falling'}. Every run is new, with random shoves, and uses the settings under World.`;$('t2').hidden=S.brains.length<2;$('t3').hidden=!S.dial;$('sweep').replaceChildren();logUI()}
-function logUI(){$('log').replaceChildren(...log.map(r=>{const s=el('s');s.style.width=r.p+'%';return el('div',{className:'r'},el('span',{},el('strong',{textContent:r.brain}),el('br'),`${r.name}${r.dial?', '+r.dial:''}`),el('b',{textContent:r.p+'%'}),el('i',{},s),el('small',{style:'grid-column:1/-1',textContent:`${r.ok} of ${r.n} runs${r.why?' · '+r.why:''}${r.world?' · '+r.world:''}`}))}));$('copy').hidden=$('clear').hidden=!log.length}
-const breathe=()=>new Promise(r=>setTimeout(r));
-async function batch(s,n,tick){await fetchBrains(s);let ok=0,done=0,why={};for(let i=0;i<n&&!stop;i++){bench.auto=true;bench.start({...s,world:{...s.world,shoves:true}},5000+i*7);let t=performance.now();while(bench.state==='running'&&!stop){bench.step();if(performance.now()-t>45){await breathe();t=performance.now()}}if(stop)break;done++;if(bench.state==='finished')ok++;else why[bench.why]=(why[bench.why]||0)+1;tick();await breathe()}return{ok,n:done,p:done?Math.round(100*ok/done):0,why:Object.entries(why).map(([k,v])=>`${v} × ${k.toLowerCase()}`).join(', ')}}
-async function job(list,after){if(busy)return;busy=true;stop=false;const n=+$('runs').value,total=n*list.length;let k=0;$('tp').hidden=$('tstop').hidden=false;for(const b of['t1','t2','t3'])$(b).disabled=true;const out=[];const S=SCENES[set.scene],world=changed();
-  for(const s of list){if(stop)break;const r=await batch(s,n,()=>{$('tp').value=++k/total});if(!r.n)break;out.push({...r,s});after?after(out):(log.unshift({brain:BRAINS[s.brain],name:SCENES[s.scene].name+(s.scene==='carry'?` (${s.ground})`:''),dial:SCENES[s.scene].dial?.show(s.dial),world,...r,s:undefined}),log=log.slice(0,40),store.set('log',log),logUI())}
-  busy=false;$('tp').hidden=$('tstop').hidden=true;$('tp').value=0;for(const b of['t1','t2','t3'])$(b).disabled=false}
-const snap=o=>({...set,pieces:[...set.pieces],world:{...set.world},...o});
-$('t1').onclick=()=>job([snap({})]);$('t2').onclick=()=>job(SCENES[set.scene].brains.map(b=>snap({brain:b})));
-$('t3').onclick=()=>{const S=SCENES[set.scene],D=S.dial,vals=Array.from({length:6},(_,i)=>{const v=D.min+(D.top-D.min)*i/5;return +(Math.round(v/D.step)*D.step).toFixed(3)}),two=[set.brain,...S.brains.filter(b=>b!==set.brain)].slice(0,2),name=S.name;const host=$('sweep');job(two.flatMap(b=>vals.map(v=>snap({brain:b,dial:v}))),out=>{if(SCENES[set.scene]!==S)return;host.replaceChildren(el('h2',{textContent:`${name}: where does it fail?`}));chart(host,{lines:two.filter(b=>out.some(o=>o.s.brain===b)).map(b=>[BRAINS[b],[out.filter(o=>o.s.brain===b).map(o=>[o.s.dial,o.p])]]),percent:true,x:D.name,y:'Runs finished',xs:vals,fx:D.show,mark:D.max})})};
-$('tstop').onclick=()=>stop=true;$('clear').onclick=()=>{log=[];store.set('log',log);logUI()};$('copy').onclick=async()=>{const t=['Activity\tSetting\tBrain\tFinished\tRuns\tWorld',...log.map(r=>[r.name,r.dial||'',r.brain,r.p+'%',r.n,r.world||'normal'].join('\t'))].join('\n');try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy was blocked'}setTimeout(()=>$('copy').textContent='Copy results',1500)};
-// ---------- how it learned ----------
-const KEY={navigator:'findway'};
-function learnUI(){const h=$('lrn');h.replaceChildren();h.append(el('p',{},el('a',{href:'https://dnyanshwalwadkar.github.io/robot-dog-hurdles/learn.html',textContent:'See inside its brain: inputs, network, rewards and PPO'})));const list=[set.brain];if(SCENES[set.scene].arm)h.append(el('h2',{textContent:'The arm and its legs'}),el('p',{textContent:'The legs learned to steer, then practised 6 million more decisions, about 24 minutes, with a weight wandering about on their back. With the old legs it fell every time it tried to pick something up.'}),el('p',{className:'dim',textContent:'The arm itself is not learned. It uses inverse kinematics. It is told where the cube, the box and the handle are, to within about 1 cm.'}));if(lab.goal!==undefined&&['findway','field'].includes(set.scene))list.unshift('navigator');if(set.scene==='drive')list.push('tricks','backflip','getup');for(const b of list){const H=hist[KEY[b]||b];if(!H)continue;h.append(el('h2',{textContent:H.title.replace(/^\d+\. /,'')}),el('p',{className:'dim',textContent:`About ${H.minutes} minutes of training.${H.hardest?` 100% difficulty means ${H.hardest}.`:''}${H.notes.length?` Rounds: ${H.notes.join(', then ')}.`:''}`}));chart(h,H)}if(list.some(b=>hist[KEY[b]||b]?.hardest))h.append(el('p',{className:'dim',textContent:'Once a practice robot mastered 100%, it was sent back to a random easier level, so the average settles around 80 to 90%.'}))}
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>{x.setAttribute('aria-selected',x===b);$(x.dataset.t).hidden=x!==b})});document.querySelector('#tabs button').click();
+            // ---------- tests ----------
+            let log = store.get('log', []),
+              stop = false,
+              busy = false;
+            const changed = () => {
+              const W = set.world,
+                o = [];
+              if (Math.abs(W.gravity - 9.81) > 0.02) o.push(`gravity ${W.gravity.toFixed(1)}`);
+              if (W.weight) o.push(`+${W.weight} kg`);
+              if (W.strength !== 1) o.push(`motors ${Math.round(W.strength * 100)}%`);
+              if (W.noise) o.push(`noise ${Math.round(W.noise * 100)}%`);
+              if (W.delay) o.push(`${W.delay * 20} ms late`);
+              if (W.grip !== null) o.push(`grip ${W.grip.toFixed(2)}`);
+              if (W.cover) o.push('camera covered');
+              if (W.push !== 0.5) o.push(`shoves to ${W.push.toFixed(1)} m/s`);
+              return o.join(', ');
+            };
+            function testUI() {
+              const S = SCENES[set.scene],
+                F = set.scene === 'find';
+              $('runs').disabled = $('t1').disabled = F;
+              if (F) {
+                $('t2').hidden = $('t3').hidden = true;
+                $('sweep').replaceChildren();
+                $('tdesc').textContent =
+                  'Testing this needs its camera, so it can’t run hidden here. We ran this page through 40 new houses, asking for a random thing each time. It really stood in front of the right one in 39. Once it mistook something else for it.';
+                logUI();
+                return;
+              }
+              $('tdesc').textContent =
+                `A run counts if the robot can ${S.test || 'reach the finish line without falling'}. Every run is new, with random shoves, and uses the settings under World.`;
+              $('t2').hidden = S.brains.length < 2;
+              $('t3').hidden = !S.dial;
+              $('sweep').replaceChildren();
+              logUI();
+            }
+            function logUI() {
+              $('log').replaceChildren(
+                ...log.map((r) => {
+                  const s = el('s');
+                  s.style.width = r.p + '%';
+                  return el(
+                    'div',
+                    { className: 'r' },
+                    el(
+                      'span',
+                      {},
+                      el('strong', { textContent: r.brain }),
+                      el('br'),
+                      `${r.name}${r.dial ? ', ' + r.dial : ''}`,
+                    ),
+                    el('b', { textContent: r.p + '%' }),
+                    el('i', {}, s),
+                    el('small', {
+                      style: 'grid-column:1/-1',
+                      textContent: `${r.ok} of ${r.n} runs${r.why ? ' · ' + r.why : ''}${r.world ? ' · ' + r.world : ''}`,
+                    }),
+                  );
+                }),
+              );
+              $('copy').hidden = $('clear').hidden = !log.length;
+            }
+            const breathe = () => new Promise((r) => setTimeout(r));
+            async function batch(s, n, tick) {
+              await fetchBrains(s);
+              let ok = 0,
+                done = 0,
+                why = {};
+              for (let i = 0; i < n && !stop; i++) {
+                bench.auto = true;
+                bench.start({ ...s, world: { ...s.world, shoves: true } }, 5000 + i * 7);
+                let t = performance.now();
+                while (bench.state === 'running' && !stop) {
+                  bench.step();
+                  if (performance.now() - t > 45) {
+                    await breathe();
+                    t = performance.now();
+                  }
+                }
+                if (stop) break;
+                done++;
+                if (bench.state === 'finished') ok++;
+                else why[bench.why] = (why[bench.why] || 0) + 1;
+                tick();
+                await breathe();
+              }
+              return {
+                ok,
+                n: done,
+                p: done ? Math.round((100 * ok) / done) : 0,
+                why: Object.entries(why)
+                  .map(([k, v]) => `${v} × ${k.toLowerCase()}`)
+                  .join(', '),
+              };
+            }
+            async function job(list, after) {
+              if (busy) return;
+              busy = true;
+              stop = false;
+              const n = +$('runs').value,
+                total = n * list.length;
+              let k = 0;
+              $('tp').hidden = $('tstop').hidden = false;
+              for (const b of ['t1', 't2', 't3']) $(b).disabled = true;
+              const out = [];
+              const S = SCENES[set.scene],
+                world = changed();
+              for (const s of list) {
+                if (stop) break;
+                const r = await batch(s, n, () => {
+                  $('tp').value = ++k / total;
+                });
+                if (!r.n) break;
+                out.push({ ...r, s });
+                after
+                  ? after(out)
+                  : (log.unshift({
+                      brain: BRAINS[s.brain],
+                      name: SCENES[s.scene].name + (s.scene === 'carry' ? ` (${s.ground})` : ''),
+                      dial: SCENES[s.scene].dial?.show(s.dial),
+                      world,
+                      ...r,
+                      s: undefined,
+                    }),
+                    (log = log.slice(0, 40)),
+                    store.set('log', log),
+                    logUI());
+              }
+              busy = false;
+              $('tp').hidden = $('tstop').hidden = true;
+              $('tp').value = 0;
+              for (const b of ['t1', 't2', 't3']) $(b).disabled = false;
+            }
+            const snap = (o) => ({
+              ...set,
+              pieces: [...set.pieces],
+              world: { ...set.world },
+              ...o,
+            });
+            $('t1').onclick = () => job([snap({})]);
+            $('t2').onclick = () => job(SCENES[set.scene].brains.map((b) => snap({ brain: b })));
+            $('t3').onclick = () => {
+              const S = SCENES[set.scene],
+                D = S.dial,
+                vals = Array.from({ length: 6 }, (_, i) => {
+                  const v = D.min + ((D.top - D.min) * i) / 5;
+                  return +(Math.round(v / D.step) * D.step).toFixed(3);
+                }),
+                two = [set.brain, ...S.brains.filter((b) => b !== set.brain)].slice(0, 2),
+                name = S.name;
+              const host = $('sweep');
+              job(
+                two.flatMap((b) => vals.map((v) => snap({ brain: b, dial: v }))),
+                (out) => {
+                  if (SCENES[set.scene] !== S) return;
+                  host.replaceChildren(el('h2', { textContent: `${name}: where does it fail?` }));
+                  chart(host, {
+                    lines: two
+                      .filter((b) => out.some((o) => o.s.brain === b))
+                      .map((b) => [
+                        BRAINS[b],
+                        [out.filter((o) => o.s.brain === b).map((o) => [o.s.dial, o.p])],
+                      ]),
+                    percent: true,
+                    x: D.name,
+                    y: 'Runs finished',
+                    xs: vals,
+                    fx: D.show,
+                    mark: D.max,
+                  });
+                },
+              );
+            };
+            $('tstop').onclick = () => (stop = true);
+            $('clear').onclick = () => {
+              log = [];
+              store.set('log', log);
+              logUI();
+            };
+            $('copy').onclick = async () => {
+              const t = [
+                'Activity\tSetting\tBrain\tFinished\tRuns\tWorld',
+                ...log.map((r) =>
+                  [r.name, r.dial || '', r.brain, r.p + '%', r.n, r.world || 'normal'].join('\t'),
+                ),
+              ].join('\n');
+              try {
+                await navigator.clipboard.writeText(t);
+                $('copy').textContent = 'Copied';
+              } catch {
+                $('copy').textContent = 'Copy was blocked';
+              }
+              setTimeout(() => ($('copy').textContent = 'Copy results'), 1500);
+            };
+            // ---------- how it learned ----------
+            const KEY = { navigator: 'findway' };
+            function learnUI() {
+              const h = $('lrn');
+              h.replaceChildren();
+              h.append(
+                el(
+                  'p',
+                  {},
+                  el('a', {
+                    href: 'https://dnyanshwalwadkar.github.io/robot-dog-hurdles/learn.html',
+                    textContent: 'See inside its brain: inputs, network, rewards and PPO',
+                  }),
+                ),
+              );
+              const list = [set.brain];
+              if (SCENES[set.scene].arm)
+                h.append(
+                  el('h2', { textContent: 'The arm and its legs' }),
+                  el('p', {
+                    textContent:
+                      'The legs learned to steer, then practised 6 million more decisions, about 24 minutes, with a weight wandering about on their back. With the old legs it fell every time it tried to pick something up.',
+                  }),
+                  el('p', {
+                    className: 'dim',
+                    textContent:
+                      'The arm itself is not learned. It uses inverse kinematics. It is told where the cube, the box and the handle are, to within about 1 cm.',
+                  }),
+                );
+              if (lab.goal !== undefined && ['findway', 'field'].includes(set.scene))
+                list.unshift('navigator');
+              if (set.scene === 'drive') list.push('tricks', 'backflip', 'getup');
+              for (const b of list) {
+                const H = hist[KEY[b] || b];
+                if (!H) continue;
+                h.append(
+                  el('h2', { textContent: H.title.replace(/^\d+\. /, '') }),
+                  el('p', {
+                    className: 'dim',
+                    textContent: `About ${H.minutes} minutes of training.${H.hardest ? ` 100% difficulty means ${H.hardest}.` : ''}${H.notes.length ? ` Rounds: ${H.notes.join(', then ')}.` : ''}`,
+                  }),
+                );
+                chart(h, H);
+              }
+              if (list.some((b) => hist[KEY[b] || b]?.hardest))
+                h.append(
+                  el('p', {
+                    className: 'dim',
+                    textContent:
+                      'Once a practice robot mastered 100%, it was sent back to a random easier level, so the average settles around 80 to 90%.',
+                  }),
+                );
+            }
+            document.querySelectorAll('#tabs button').forEach(
+              (b) =>
+                (b.onclick = () => {
+                  document.querySelectorAll('#tabs button').forEach((x) => {
+                    x.setAttribute('aria-selected', x === b);
+                    $(x.dataset.t).hidden = x !== b;
+                  });
+                }),
+            );
+            document.querySelector('#tabs button').click();
 
-// ---------- input ----------
-const held=new Set(),K={arrowup:'f',w:'f',arrowdown:'b',s:'b',arrowleft:'l',a:'l',arrowright:'r',d:'r',q:'x',e:'y',shift:'slow'};
-function order(){if(set.scene!=='drive'||!ready)return;const h=k=>held.has(k)?1:0,s=held.has('slow')?.45:1;lab.command=[(h('f')-h('b')*.6)*s,(h('x')-h('y'))*.4*s,(h('l')-h('r'))*1.2*s];if([...held].some(k=>k!=='slow')&&['stand','spin','dance'].includes(lab.trick))lab.do(null);document.querySelectorAll('#keys button').forEach(b=>b.classList.toggle('on',held.has(b.dataset.k)))}
-addEventListener('keydown',e=>{const k=K[e.key.toLowerCase()];if(!k||set.scene!=='drive'||e.ctrlKey||e.metaKey||['INPUT','SELECT'].includes(e.target.tagName))return;if(k!=='slow')e.preventDefault();held.add(k);order()});addEventListener('keyup',e=>{const k=K[e.key.toLowerCase()];if(k){held.delete(k);order()}});addEventListener('blur',()=>{held.clear();order()});
-$('again').onclick=()=>go(false);$('new').onclick=()=>go();const tog=(id,f)=>$(id).onclick=()=>$(id).setAttribute('aria-pressed',f());tog('pause',()=>paused=!paused);tog('slow',()=>slow=!slow);tog('see',()=>sense=!sense);
-const cv=$('cv'),ray=new T.Raycaster();cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];moved=0;cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!drag)return;const x=e.clientX-drag[0],y=e.clientY-drag[1];moved+=Math.abs(x)+Math.abs(y);az-=x*.008;elv=Math.min(1.45,Math.max(.06,elv+y*.006));drag=[e.clientX,e.clientY]};cv.onpointercancel=()=>drag=null;cv.onwheel=e=>{e.preventDefault();dist=Math.min(16,Math.max(1.4,dist*Math.exp(e.deltaY*.001)))};
-cv.onpointerup=e=>{drag=null;if(moved>6||!(ROAM.includes(set.scene)||set.scene==='pick')||!ready)return;const b=cv.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),cam);const p=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),0),new T.Vector3);if(!p)return;if(set.scene==='pick')return putDown(p);const at=lab.data.qpos;if(L.heightAt(lab.boxes,p.x,p.y)>0||!L.reachable(lab.boxes,[p.x,p.y],[at[0],at[1]]))return say('It can’t get there. Pick another spot');if(lab.slam&&lab.slam.mode==='go'&&lab.state==='finished')moving=true;lab.newGoal([p.x,p.y]);target.position.set(p.x,p.y,.01);if(lab.state==='finished'){lab.state='running';wait=0}lab.time=0;say('')};
-const rs=()=>{const w=$('stage').clientWidth,h=$('stage').clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};const ro2=new ResizeObserver(rs);ro2.observe($('stage'));rs();
-// ---------- draw ----------
-const qa=new T.Quaternion,qb=new T.Quaternion,M=new T.Matrix4,pic=$('pic').getContext('2d'),img=pic.createImageData(16,12),TXT={stand:'Standing on its back legs',spin:'Spinning',dance:'Dancing',flip:'Backflip',getup:'Getting up'};let shown='',tr=0,shownSaid='';
-// the path so far, as flat dots on the grass
-const path=new T.InstancedMesh(new T.CircleGeometry(.055,12),new T.MeshBasicMaterial({color:0xf47230}),800);path.frustumCulled=false;sc.add(path);
-function drawPath(){const t=lab.trail,n=Math.min(800,t.length);for(let i=0;i<n;i++)path.setMatrixAt(i,M.makeTranslation(t[t.length-n+i][0],t[t.length-n+i][1],.015));path.count=n;path.instanceMatrix.needsUpdate=true;path.userData.k=t.length}
-// the robot's own map, drawn from what it has seen
-const mc=$('mapc').getContext('2d'),off=document.createElement('canvas');off.width=SL.NX;off.height=SL.NY;const oc=off.getContext('2d'),oi=oc.createImageData(SL.NX,SL.NY);
-function drawMap(){const S=lab.slam,O=S.odds,W=280;let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<SL.NX;i++)for(let j=0;j<SL.NY;j++){const v=O[i*SL.NY+j],k=((SL.NY-1-j)*SL.NX+i)*4,g=v>.5?[31,41,55]:v<0?[255,255,255]:[203,208,200];oi.data.set([...g,255],k);if(v>.5){a=Math.min(a,i);b=Math.max(b,i);c=Math.min(c,j);d=Math.max(d,j)}}
-  oc.putImageData(oi,0,0);if(b<a){a=0;b=SL.NX;c=0;d=SL.NY}const n=Math.max(b-a,d-c)+10,x0=(a+b)/2-n/2,y0=(c+d)/2-n/2,z=W/n,X=x=>((x-SL.X0)/SL.CELL-x0)*z,Y=y=>W-((y-SL.Y0)/SL.CELL-y0)*z;
-  mc.fillStyle='#cbd0c8';mc.fillRect(0,0,W,W);mc.imageSmoothingEnabled=false;mc.drawImage(off,x0,SL.NY-y0-n,n,n,0,0,W,W);
-  const E=lab.errands;if(lab.goal){const G=lab.toMap(lab.goal);mc.fillStyle='#ffd23f';mc.beginPath();mc.arc(X(G[0]),Y(G[1]),9,0,7);mc.fill()}if(E){mc.font='600 13px Barlow, sans-serif';for(const o of E.known()){const x=X(o.at[0]),y=Y(o.at[1]);mc.fillStyle=`rgb(${EY.COLOURS[o.colour].map(v=>v*255|0)})`;mc.strokeStyle='#fff';mc.lineWidth=2;mc.beginPath();mc.arc(x,y,6,0,7);mc.fill();mc.stroke();mc.fillStyle='#17240f';mc.fillText(o.kind,Math.min(x+9,W-mc.measureText(o.kind).width-2),y+4)}}if(E?.now&&S.path.length){mc.strokeStyle='#f47230';mc.lineWidth=2.5;mc.beginPath();S.path.forEach((p,i)=>mc[i?'lineTo':'moveTo'](X(p[0]),Y(p[1])));mc.stroke()}else if(!E&&S.path.length){mc.strokeStyle='#f47230';mc.lineWidth=2.5;mc.beginPath();S.path.forEach((p,i)=>mc[i?'lineTo':'moveTo'](X(p[0]),Y(p[1])));mc.stroke()}
-  const bot=(p,fill,line)=>{mc.save();mc.translate(X(p[0]),Y(p[1]));mc.rotate(-p[2]);mc.beginPath();mc.moveTo(10,0);mc.lineTo(-7,6);mc.lineTo(-7,-6);mc.closePath();mc.lineWidth=2;if(fill){mc.fillStyle=fill;mc.fill()}mc.strokeStyle=line;mc.stroke();mc.restore()};bot(S.dead,null,'#d8472f');bot(S.pose,'#257de0','#fff');
-  $('mapt').textContent=E?(E.known().length?'Its map, and the things it has seen':'The map it is drawing'):S.mode==='map'?'Exploring':S.known?'Using the map it remembers':'Map finished. Going to the target';const cmt=v=>v<1?Math.round(v*100)+' cm':v.toFixed(1)+' m';$('mape').textContent=E?`It is off by ${cmt(lab.error(S.pose))}. Counting steps alone: ${cmt(lab.error(S.dead))}.`:`Blue: where it thinks it is, off by ${cmt(lab.error(S.pose))}. Red: from counting steps alone, off by ${cmt(lab.error(S.dead))}.`}
-let fn=0;function frame(now){requestAnimationFrame(frame);if(busy&&++fn%4)return;const dt=Math.min(.05,(now-last)/1000);last=now;if(!ready)return;
-if(!paused){acc+=dt*(slow?.25:1);while(acc>=.02){acc-=.02;prev=cur;const was=lab.state;lab.step();cur=pose();if(was==='running'&&lab.state!=='running'&&set.scene==='slam'&&lab.state==='finished'){const again=mem?.key===key(),t=lab.time.toFixed(0);if(!moving)keep();say(moving?`Reached the target in ${t} s`:again?`From memory: ${t} s. The first time took ${mem.first.toFixed(0)} s`:`Mapped the maze and reached the target in ${t} s`);twice=!again}else if(was==='running'&&lab.state!=='running')say(lab.state==='finished'?`${lab.why}${['Finished','Reached the target'].includes(lab.why)?` in ${lab.time.toFixed(1)} s`:''}`:lab.why);if(lab.state!=='running'&&(wait+=.02)>2.2&&!ROAM.includes(set.scene)){go();return}if(lab.state!=='running'&&wait>(moving?20:5)){const same=set.scene==='slam'&&twice&&!moving;go(!same);if(same)say('Same maze again, from memory');return}}}
-const a=acc/.02,put=(g,i)=>{const k=i*3,j=i*4;g.position.set(...[0,1,2].map(n=>prev.p[k+n]+(cur.p[k+n]-prev.p[k+n])*a));qa.set(prev.q[j+1],prev.q[j+2],prev.q[j+3],prev.q[j]);qb.set(cur.q[j+1],cur.q[j+2],cur.q[j+3],cur.q[j]);g.quaternion.copy(qa.slerp(qb,a))};bodies.forEach((g,i)=>{if(i&&g.visible&&(i+1)*3<=cur.p.length)put(g,i)});for(const[g,i]of extra)put(g,i);
-const b=bodies[1].position,fol=set.scene==='run'?.35:.12;if(lab.goal){const o=lab.slam?(innerWidth<900?[.4,.5]:[.8,.9]):[0,0];cx+=(mid[0]+o[0]-cx)*.1;cy+=(mid[1]+o[1]-cy)*.1;cz=0}else{const A=lab.arm,w=A?.kind==='pick'?(A.at<4?A.cube:A.box):null,k=w?.35:0;cx+=(b.x+k*((w?.[0]??0)-b.x)-cx)*(w?.05:fol);cy+=(b.y+k*((w?.[1]??0)-b.y)-cy)*(w?.05:fol);cz+=((lab.S.lift||0)+.3-cz)*.1}
-const D=dist;cam.position.set(cx+D*Math.cos(elv)*Math.cos(az),cy+D*Math.cos(elv)*Math.sin(az),Math.max(.12,cz+D*Math.sin(elv)));cam.lookAt(cx,cy,cz);sun.position.set(cx-2.5,cy-3,7);sun.target.position.set(cx,cy,0);
-path.visible=!!lab.goal;if(lab.goal&&path.userData.n!==lab.trail){path.userData.n=lab.trail;path.userData.k=0}if(lab.goal&&path.userData.k!==lab.trail.length)drawPath();const laser=sense&&lab.goal&&lab.laser;dots.visible=sense&&!lab.goal&&!!lab.scan;rays.visible=!!laser;if(dots.visible){lab.scan.forEach(([x,y,h],i)=>dots.setMatrixAt(i,M.makeTranslation(x,y,h+.013)));dots.instanceMatrix.needsUpdate=true}if(laser){const p=rays.geometry.attributes.position;laser.forEach((d,k)=>{const t=lab.yaw-Math.PI+2*Math.PI*k/24;p.setXYZ(2*k,b.x,b.y,.25);p.setXYZ(2*k+1,b.x+d*Math.cos(t),b.y+d*Math.sin(t),.25)});p.needsUpdate=true}
-if(lab.brain==='camera'&&lab.pic){lab.pic.forEach((v,i)=>{const s=255*(1-v);img.data.set([s*.95,s*.85+18,s*.55+40,255],i*4)});pic.putImageData(img,0,0)}
-if(shown!==lab.trick){shown=lab.trick;if(set.scene==='drive')say(TXT[shown]||'')}document.querySelectorAll('#tricks [data-trick]').forEach(x=>{const v=String(x.dataset.trick===lab.trick);if(x.getAttribute('aria-pressed')!==v)x.setAttribute('aria-pressed',v)});
-if(lab.arm)jobs();if(lab.errands){takePicture();const t=lab.errands.said;if(t!==shownSaid){shownSaid=t;say(t)}todo()}
-if(now-tr>150){tr=now;if(lab.slam)drawMap();const q=lab.data.qpos,v=lab.data.qvel,air=lab.air>.04;$('read').replaceChildren(...[[Math.hypot(v[0],v[1]).toFixed(1)+' m/s','Speed'],[Math.round(q[2]*100)+' cm','Body height'],[lab.finish<1e8?`${Math.max(0,q[0]).toFixed(1)} of ${lab.finish.toFixed(1)} m`:(lab.errands?lab.n*.02:lab.time).toFixed(1)+' s',lab.finish<1e8?'Distance':'Time'],...(air?[['In the air','All feet off the ground']]:[])].map(([a,b])=>el('div',{},a,el('small',{textContent:b}))))}
-ren.render(sc,cam)}
-worldUI();const h0=location.hash.slice(1);choose(SCENES[h0]?h0:'drive');window.__lab=lab;window.__paint=paint;window.__photo=()=>{lab.errands.fresh=true;busyEye=false;takePicture();return flip};window.__choose=choose;requestAnimationFrame(t=>{last=t;frame(t)});window.__ready=1;
-}catch(e){console.error(e);say('The lab could not start in this browser: '+e.message)}})();
-}
-</script></body></html>
+            // ---------- input ----------
+            const held = new Set(),
+              K = {
+                arrowup: 'f',
+                w: 'f',
+                arrowdown: 'b',
+                s: 'b',
+                arrowleft: 'l',
+                a: 'l',
+                arrowright: 'r',
+                d: 'r',
+                q: 'x',
+                e: 'y',
+                shift: 'slow',
+              };
+            function order() {
+              if (set.scene !== 'drive' || !ready) return;
+              const h = (k) => (held.has(k) ? 1 : 0),
+                s = held.has('slow') ? 0.45 : 1;
+              lab.command = [
+                (h('f') - h('b') * 0.6) * s,
+                (h('x') - h('y')) * 0.4 * s,
+                (h('l') - h('r')) * 1.2 * s,
+              ];
+              if (
+                [...held].some((k) => k !== 'slow') &&
+                ['stand', 'spin', 'dance'].includes(lab.trick)
+              )
+                lab.do(null);
+              document
+                .querySelectorAll('#keys button')
+                .forEach((b) => b.classList.toggle('on', held.has(b.dataset.k)));
+            }
+            addEventListener('keydown', (e) => {
+              const k = K[e.key.toLowerCase()];
+              if (
+                !k ||
+                set.scene !== 'drive' ||
+                e.ctrlKey ||
+                e.metaKey ||
+                ['INPUT', 'SELECT'].includes(e.target.tagName)
+              )
+                return;
+              if (k !== 'slow') e.preventDefault();
+              held.add(k);
+              order();
+            });
+            addEventListener('keyup', (e) => {
+              const k = K[e.key.toLowerCase()];
+              if (k) {
+                held.delete(k);
+                order();
+              }
+            });
+            addEventListener('blur', () => {
+              held.clear();
+              order();
+            });
+            $('again').onclick = () => go(false);
+            $('new').onclick = () => go();
+            const tog = (id, f) => ($(id).onclick = () => $(id).setAttribute('aria-pressed', f()));
+            tog('pause', () => (paused = !paused));
+            tog('slow', () => (slow = !slow));
+            tog('see', () => (sense = !sense));
+            const cv = $('cv'),
+              ray = new T.Raycaster();
+            cv.onpointerdown = (e) => {
+              drag = [e.clientX, e.clientY];
+              moved = 0;
+              cv.setPointerCapture(e.pointerId);
+            };
+            cv.onpointermove = (e) => {
+              if (!drag) return;
+              const x = e.clientX - drag[0],
+                y = e.clientY - drag[1];
+              moved += Math.abs(x) + Math.abs(y);
+              az -= x * 0.008;
+              elv = Math.min(1.45, Math.max(0.06, elv + y * 0.006));
+              drag = [e.clientX, e.clientY];
+            };
+            cv.onpointercancel = () => (drag = null);
+            cv.onwheel = (e) => {
+              e.preventDefault();
+              dist = Math.min(16, Math.max(1.4, dist * Math.exp(e.deltaY * 0.001)));
+            };
+            cv.onpointerup = (e) => {
+              drag = null;
+              if (moved > 6 || !(ROAM.includes(set.scene) || set.scene === 'pick') || !ready)
+                return;
+              const b = cv.getBoundingClientRect();
+              ray.setFromCamera(
+                new T.Vector2(
+                  ((e.clientX - b.left) / b.width) * 2 - 1,
+                  1 - ((e.clientY - b.top) / b.height) * 2,
+                ),
+                cam,
+              );
+              const p = ray.ray.intersectPlane(
+                new T.Plane(new T.Vector3(0, 0, 1), 0),
+                new T.Vector3(),
+              );
+              if (!p) return;
+              if (set.scene === 'pick') return putDown(p);
+              const at = lab.data.qpos;
+              if (
+                L.heightAt(lab.boxes, p.x, p.y) > 0 ||
+                !L.reachable(lab.boxes, [p.x, p.y], [at[0], at[1]])
+              )
+                return say('It can’t get there. Pick another spot');
+              if (lab.slam && lab.slam.mode === 'go' && lab.state === 'finished') moving = true;
+              lab.newGoal([p.x, p.y]);
+              target.position.set(p.x, p.y, 0.01);
+              if (lab.state === 'finished') {
+                lab.state = 'running';
+                wait = 0;
+              }
+              lab.time = 0;
+              say('');
+            };
+            const rs = () => {
+              const w = $('stage').clientWidth,
+                h = $('stage').clientHeight;
+              ren.setSize(w, h, false);
+              cam.aspect = w / h;
+              cam.updateProjectionMatrix();
+            };
+            const ro2 = new ResizeObserver(rs);
+            ro2.observe($('stage'));
+            rs();
+            // ---------- draw ----------
+            const qa = new T.Quaternion(),
+              qb = new T.Quaternion(),
+              M = new T.Matrix4(),
+              pic = $('pic').getContext('2d'),
+              img = pic.createImageData(16, 12),
+              TXT = {
+                stand: 'Standing on its back legs',
+                spin: 'Spinning',
+                dance: 'Dancing',
+                flip: 'Backflip',
+                getup: 'Getting up',
+              };
+            let shown = '',
+              tr = 0,
+              shownSaid = '';
+            // the path so far, as flat dots on the grass
+            const path = new T.InstancedMesh(
+              new T.CircleGeometry(0.055, 12),
+              new T.MeshBasicMaterial({ color: 0xf47230 }),
+              800,
+            );
+            path.frustumCulled = false;
+            sc.add(path);
+            function drawPath() {
+              const t = lab.trail,
+                n = Math.min(800, t.length);
+              for (let i = 0; i < n; i++)
+                path.setMatrixAt(
+                  i,
+                  M.makeTranslation(t[t.length - n + i][0], t[t.length - n + i][1], 0.015),
+                );
+              path.count = n;
+              path.instanceMatrix.needsUpdate = true;
+              path.userData.k = t.length;
+            }
+            // the robot's own map, drawn from what it has seen
+            const mc = $('mapc').getContext('2d'),
+              off = document.createElement('canvas');
+            off.width = SL.NX;
+            off.height = SL.NY;
+            const oc = off.getContext('2d'),
+              oi = oc.createImageData(SL.NX, SL.NY);
+            function drawMap() {
+              const S = lab.slam,
+                O = S.odds,
+                W = 280;
+              let a = 1e9,
+                b = -1e9,
+                c = 1e9,
+                d = -1e9;
+              for (let i = 0; i < SL.NX; i++)
+                for (let j = 0; j < SL.NY; j++) {
+                  const v = O[i * SL.NY + j],
+                    k = ((SL.NY - 1 - j) * SL.NX + i) * 4,
+                    g = v > 0.5 ? [31, 41, 55] : v < 0 ? [255, 255, 255] : [203, 208, 200];
+                  oi.data.set([...g, 255], k);
+                  if (v > 0.5) {
+                    a = Math.min(a, i);
+                    b = Math.max(b, i);
+                    c = Math.min(c, j);
+                    d = Math.max(d, j);
+                  }
+                }
+              oc.putImageData(oi, 0, 0);
+              if (b < a) {
+                a = 0;
+                b = SL.NX;
+                c = 0;
+                d = SL.NY;
+              }
+              const n = Math.max(b - a, d - c) + 10,
+                x0 = (a + b) / 2 - n / 2,
+                y0 = (c + d) / 2 - n / 2,
+                z = W / n,
+                X = (x) => ((x - SL.X0) / SL.CELL - x0) * z,
+                Y = (y) => W - ((y - SL.Y0) / SL.CELL - y0) * z;
+              mc.fillStyle = '#cbd0c8';
+              mc.fillRect(0, 0, W, W);
+              mc.imageSmoothingEnabled = false;
+              mc.drawImage(off, x0, SL.NY - y0 - n, n, n, 0, 0, W, W);
+              const E = lab.errands;
+              if (lab.goal) {
+                const G = lab.toMap(lab.goal);
+                mc.fillStyle = '#ffd23f';
+                mc.beginPath();
+                mc.arc(X(G[0]), Y(G[1]), 9, 0, 7);
+                mc.fill();
+              }
+              if (E) {
+                mc.font = '600 13px Barlow, sans-serif';
+                for (const o of E.known()) {
+                  const x = X(o.at[0]),
+                    y = Y(o.at[1]);
+                  mc.fillStyle = `rgb(${EY.COLOURS[o.colour].map((v) => (v * 255) | 0)})`;
+                  mc.strokeStyle = '#fff';
+                  mc.lineWidth = 2;
+                  mc.beginPath();
+                  mc.arc(x, y, 6, 0, 7);
+                  mc.fill();
+                  mc.stroke();
+                  mc.fillStyle = '#17240f';
+                  mc.fillText(o.kind, Math.min(x + 9, W - mc.measureText(o.kind).width - 2), y + 4);
+                }
+              }
+              if (E?.now && S.path.length) {
+                mc.strokeStyle = '#f47230';
+                mc.lineWidth = 2.5;
+                mc.beginPath();
+                S.path.forEach((p, i) => mc[i ? 'lineTo' : 'moveTo'](X(p[0]), Y(p[1])));
+                mc.stroke();
+              } else if (!E && S.path.length) {
+                mc.strokeStyle = '#f47230';
+                mc.lineWidth = 2.5;
+                mc.beginPath();
+                S.path.forEach((p, i) => mc[i ? 'lineTo' : 'moveTo'](X(p[0]), Y(p[1])));
+                mc.stroke();
+              }
+              const bot = (p, fill, line) => {
+                mc.save();
+                mc.translate(X(p[0]), Y(p[1]));
+                mc.rotate(-p[2]);
+                mc.beginPath();
+                mc.moveTo(10, 0);
+                mc.lineTo(-7, 6);
+                mc.lineTo(-7, -6);
+                mc.closePath();
+                mc.lineWidth = 2;
+                if (fill) {
+                  mc.fillStyle = fill;
+                  mc.fill();
+                }
+                mc.strokeStyle = line;
+                mc.stroke();
+                mc.restore();
+              };
+              bot(S.dead, null, '#d8472f');
+              bot(S.pose, '#257de0', '#fff');
+              $('mapt').textContent = E
+                ? E.known().length
+                  ? 'Its map, and the things it has seen'
+                  : 'The map it is drawing'
+                : S.mode === 'map'
+                  ? 'Exploring'
+                  : S.known
+                    ? 'Using the map it remembers'
+                    : 'Map finished. Going to the target';
+              const cmt = (v) => (v < 1 ? Math.round(v * 100) + ' cm' : v.toFixed(1) + ' m');
+              $('mape').textContent = E
+                ? `It is off by ${cmt(lab.error(S.pose))}. Counting steps alone: ${cmt(lab.error(S.dead))}.`
+                : `Blue: where it thinks it is, off by ${cmt(lab.error(S.pose))}. Red: from counting steps alone, off by ${cmt(lab.error(S.dead))}.`;
+            }
+            let fn = 0;
+            function frame(now) {
+              requestAnimationFrame(frame);
+              if (busy && ++fn % 4) return;
+              const dt = Math.min(0.05, (now - last) / 1000);
+              last = now;
+              if (!ready) return;
+              if (!paused) {
+                acc += dt * (slow ? 0.25 : 1);
+                while (acc >= 0.02) {
+                  acc -= 0.02;
+                  prev = cur;
+                  const was = lab.state;
+                  lab.step();
+                  cur = pose();
+                  if (
+                    was === 'running' &&
+                    lab.state !== 'running' &&
+                    set.scene === 'slam' &&
+                    lab.state === 'finished'
+                  ) {
+                    const again = mem?.key === key(),
+                      t = lab.time.toFixed(0);
+                    if (!moving) keep();
+                    say(
+                      moving
+                        ? `Reached the target in ${t} s`
+                        : again
+                          ? `From memory: ${t} s. The first time took ${mem.first.toFixed(0)} s`
+                          : `Mapped the maze and reached the target in ${t} s`,
+                    );
+                    twice = !again;
+                  } else if (was === 'running' && lab.state !== 'running')
+                    say(
+                      lab.state === 'finished'
+                        ? `${lab.why}${['Finished', 'Reached the target'].includes(lab.why) ? ` in ${lab.time.toFixed(1)} s` : ''}`
+                        : lab.why,
+                    );
+                  if (
+                    lab.state !== 'running' &&
+                    (wait += 0.02) > 2.2 &&
+                    !ROAM.includes(set.scene)
+                  ) {
+                    go();
+                    return;
+                  }
+                  if (lab.state !== 'running' && wait > (moving ? 20 : 5)) {
+                    const same = set.scene === 'slam' && twice && !moving;
+                    go(!same);
+                    if (same) say('Same maze again, from memory');
+                    return;
+                  }
+                }
+              }
+              const a = acc / 0.02,
+                put = (g, i) => {
+                  const k = i * 3,
+                    j = i * 4;
+                  g.position.set(
+                    ...[0, 1, 2].map((n) => prev.p[k + n] + (cur.p[k + n] - prev.p[k + n]) * a),
+                  );
+                  qa.set(prev.q[j + 1], prev.q[j + 2], prev.q[j + 3], prev.q[j]);
+                  qb.set(cur.q[j + 1], cur.q[j + 2], cur.q[j + 3], cur.q[j]);
+                  g.quaternion.copy(qa.slerp(qb, a));
+                };
+              bodies.forEach((g, i) => {
+                if (i && g.visible && (i + 1) * 3 <= cur.p.length) put(g, i);
+              });
+              for (const [g, i] of extra) put(g, i);
+              const b = bodies[1].position,
+                fol = set.scene === 'run' ? 0.35 : 0.12;
+              if (lab.goal) {
+                const o = lab.slam ? (innerWidth < 900 ? [0.4, 0.5] : [0.8, 0.9]) : [0, 0];
+                cx += (mid[0] + o[0] - cx) * 0.1;
+                cy += (mid[1] + o[1] - cy) * 0.1;
+                cz = 0;
+              } else {
+                const A = lab.arm,
+                  w = A?.kind === 'pick' ? (A.at < 4 ? A.cube : A.box) : null,
+                  k = w ? 0.35 : 0;
+                cx += (b.x + k * ((w?.[0] ?? 0) - b.x) - cx) * (w ? 0.05 : fol);
+                cy += (b.y + k * ((w?.[1] ?? 0) - b.y) - cy) * (w ? 0.05 : fol);
+                cz += ((lab.S.lift || 0) + 0.3 - cz) * 0.1;
+              }
+              const D = dist;
+              cam.position.set(
+                cx + D * Math.cos(elv) * Math.cos(az),
+                cy + D * Math.cos(elv) * Math.sin(az),
+                Math.max(0.12, cz + D * Math.sin(elv)),
+              );
+              cam.lookAt(cx, cy, cz);
+              sun.position.set(cx - 2.5, cy - 3, 7);
+              sun.target.position.set(cx, cy, 0);
+              path.visible = !!lab.goal;
+              if (lab.goal && path.userData.n !== lab.trail) {
+                path.userData.n = lab.trail;
+                path.userData.k = 0;
+              }
+              if (lab.goal && path.userData.k !== lab.trail.length) drawPath();
+              const laser = sense && lab.goal && lab.laser;
+              dots.visible = sense && !lab.goal && !!lab.scan;
+              rays.visible = !!laser;
+              if (dots.visible) {
+                lab.scan.forEach(([x, y, h], i) =>
+                  dots.setMatrixAt(i, M.makeTranslation(x, y, h + 0.013)),
+                );
+                dots.instanceMatrix.needsUpdate = true;
+              }
+              if (laser) {
+                const p = rays.geometry.attributes.position;
+                laser.forEach((d, k) => {
+                  const t = lab.yaw - Math.PI + (2 * Math.PI * k) / 24;
+                  p.setXYZ(2 * k, b.x, b.y, 0.25);
+                  p.setXYZ(2 * k + 1, b.x + d * Math.cos(t), b.y + d * Math.sin(t), 0.25);
+                });
+                p.needsUpdate = true;
+              }
+              if (lab.brain === 'camera' && lab.pic) {
+                lab.pic.forEach((v, i) => {
+                  const s = 255 * (1 - v);
+                  img.data.set([s * 0.95, s * 0.85 + 18, s * 0.55 + 40, 255], i * 4);
+                });
+                pic.putImageData(img, 0, 0);
+              }
+              if (shown !== lab.trick) {
+                shown = lab.trick;
+                if (set.scene === 'drive') say(TXT[shown] || '');
+              }
+              document.querySelectorAll('#tricks [data-trick]').forEach((x) => {
+                const v = String(x.dataset.trick === lab.trick);
+                if (x.getAttribute('aria-pressed') !== v) x.setAttribute('aria-pressed', v);
+              });
+              if (lab.arm) jobs();
+              if (lab.errands) {
+                takePicture();
+                const t = lab.errands.said;
+                if (t !== shownSaid) {
+                  shownSaid = t;
+                  say(t);
+                }
+                todo();
+              }
+              if (now - tr > 150) {
+                tr = now;
+                if (lab.slam) drawMap();
+                const q = lab.data.qpos,
+                  v = lab.data.qvel,
+                  air = lab.air > 0.04;
+                $('read').replaceChildren(
+                  ...[
+                    [Math.hypot(v[0], v[1]).toFixed(1) + ' m/s', 'Speed'],
+                    [Math.round(q[2] * 100) + ' cm', 'Body height'],
+                    [
+                      lab.finish < 1e8
+                        ? `${Math.max(0, q[0]).toFixed(1)} of ${lab.finish.toFixed(1)} m`
+                        : (lab.errands ? lab.n * 0.02 : lab.time).toFixed(1) + ' s',
+                      lab.finish < 1e8 ? 'Distance' : 'Time',
+                    ],
+                    ...(air ? [['In the air', 'All feet off the ground']] : []),
+                  ].map(([a, b]) => el('div', {}, a, el('small', { textContent: b }))),
+                );
+              }
+              ren.render(sc, cam);
+            }
+            worldUI();
+            const h0 = location.hash.slice(1);
+            choose(SCENES[h0] ? h0 : 'drive');
+            window.__lab = lab;
+            window.__paint = paint;
+            window.__photo = () => {
+              lab.errands.fresh = true;
+              busyEye = false;
+              takePicture();
+              return flip;
+            };
+            window.__choose = choose;
+            requestAnimationFrame((t) => {
+              last = t;
+              frame(t);
+            });
+            window.__ready = 1;
+          } catch (e) {
+            console.error(e);
+            say('The lab could not start in this browser: ' + e.message);
+          }
+        })();
+      }
+    </script>
+  </body>
+</html>
