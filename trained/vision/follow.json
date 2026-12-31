@@ -1,0 +1,22 @@
+{
+ "follow": {
+  "runs": 16,
+  "still_with_them_at_the_end": 10,
+  "share_of_time_close": 0.5590416666666667,
+  "distance": 2.000753379673819,
+  "bumps": 2,
+  "falls": 0
+ },
+ "predicting": {
+  "minutes": 12,
+  "places": 16,
+  "bumps": 8,
+  "falls": 0
+ },
+ "not predicting": {
+  "minutes": 12,
+  "places": 15,
+  "bumps": 0,
+  "falls": 0
+ }
+}

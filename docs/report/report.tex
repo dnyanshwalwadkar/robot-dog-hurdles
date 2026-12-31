@@ -1,0 +1,93 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[a4paper,margin=1.8cm,columnsep=0.7cm]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern,microtype,graphicx,booktabs,array,xcolor}
+\usepackage[hidelinks]{hyperref}\usepackage[font=small,labelfont=bf]{caption}
+\definecolor{link}{HTML}{1F5FA8}\hypersetup{colorlinks=true,urlcolor=link,linkcolor=link,citecolor=link}
+\setlength{\parskip}{2pt}\setlength{\tabcolsep}{4pt}
+\title{\vspace{-1.2cm}\bfseries Find the Red Ball: Learned Skills, Mapping and Language\\for a Simulated Quadruped on a Two-Core CPU}
+\author{Dnyanesh Walwadkar\\\small\url{https://github.com/dnyanshwalwadkar/robot-dog-hurdles}}\date{\small December 2026. Technical report, not peer reviewed}
+\begin{document}\maketitle
+\begin{abstract}\noindent
+We describe an open project in which a simulated Unitree Go2 learns to walk over obstacles, jump, recover from pushes, imitate a real dog, and carry out spoken-style requests such as ``find the red ball, then come back and dance'' in houses it has never seen. All training ran on two CPU cores without a GPU. Learned parts (locomotion, object detection) are combined with classical ones (SLAM, planning, inverse kinematics), and a small local language model turns sentences into steps. The robot found the named object in 40 of 40 new houses. We compare against simpler methods throughout, and report where the learned approach loses: transfer to a second physics engine is partial for stairs and fails completely for jumping, and a camera-only map is several times less accurate than a laser map.
+\end{abstract}
+
+\section{Introduction}
+Large results in legged robotics usually come from thousands of simulated robots on a GPU~\cite{rudin}. This project asks how far one person gets with a laptop-class CPU, a clear pipeline, and careful measurement. The contribution is not a new algorithm. It is a complete, reproducible system, from joint torques to language, with every number produced by a test that anyone can repeat.
+
+\section{System}
+Figure~\ref{fig:find} shows the whole system at work. A request passes through five layers.
+
+\textbf{Language.} Qwen2.5-3B-Instruct~\cite{qwen} runs locally and maps a sentence to a list of steps. Its output is restricted by a grammar to the ten steps the robot has, so it can choose wrongly but cannot invent a skill.
+
+\textbf{Perception.} A 441k-parameter single-stage detector, trained from scratch on 9{,}000 automatically labelled pictures from the robot's own camera, finds six kinds of object. Depth gives the distance, and repeated sightings are merged into an object map.
+
+\textbf{Mapping.} Scan matching against a log-odds grid (5\,cm) corrects drifting odometry (up to 6\% error). Exploration visits map frontiers first, then floor the camera has not yet seen.
+
+\textbf{Planning.} Dijkstra on the robot's own map, followed by a short-horizon search over 105 velocity commands.
+
+\textbf{Locomotion.} A policy (105 inputs, layers of 256 and 128, 12 joint targets at 50\,Hz) follows velocity commands. It is trained with PPO~\cite{ppo} on 256 parallel MuJoCo~\cite{mujoco} robots.
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{find.png}
+\caption{``Find the red ball, then come back and dance.'' Left: the house. Right: the robot's camera with detections, and the map it draws.}\label{fig:find}\end{figure}
+
+\section{Learning to move}
+\textbf{Walking} was trained with a difficulty ladder: robots that finish a course get a harder one. The final policy finishes 93\% of 16\,cm hurdle courses, 97\% of uneven blocks and 96\% of 13\,cm stairs. Specialists for jumping (40\,cm), gaps (80\,cm), ice, crawling and getting up start from this policy.
+
+\textbf{Pushes.} Training with stronger pushes raised survival of a 2\,m/s push from the worst direction from 26\% to 96\%.
+
+\textbf{Imitation.} Motion capture of a real dog~\cite{peng}, scaled to the Go2, was used as a reference in the reward. Played back open loop, the pace and trot always fall within 8\,s. The learned policy never fell, with joint errors of 4 to 7 degrees, and matches the dog's forward speed. Its spin is a third slower than the dog's.
+
+\textbf{One network.} Eleven specialists were distilled into a single 178k-parameter network with DAgger~\cite{dagger}. It reaches 99 to 103\% of the specialists' scores at full difficulty, with about a quarter of their combined parameters. A shorter first run fell to 55\% on the hardest course, where the specialist gets 81\%; more robots on hard courses closed the gap.
+
+\textbf{A humanoid.} The same method trained a Unitree G1 (29 motors) to walk and perform two dances from hand-designed reference motions. Without disturbances it stays up for 20\,s in 86 to 96\% of runs, and in 14 to 46\% with 0.4\,m/s shoves. Continuing training with a large learning rate destroyed the skill (93\% to 13\%); a rate six times smaller improved it.
+
+\section{How real is it?}
+\textbf{Senses.} The walking policy is told its exact speed and the ground height. A recurrent student that receives only a gyro, joint readings and a $24\times16$ depth image, all noisy and delayed, was trained to imitate it. It finishes 60 to 99\% of courses, against 0\% for the original policy given the same senses. With its camera covered, it drops from 96\% to 0\% on 10\,cm stairs.
+
+\textbf{A second physics engine.} The robot was rebuilt in Drake~\cite{drake}, and policies ran there unchanged (Table~\ref{tab:drake}). Walking transfers, but accuracy on stairs drops sharply, and jumping fails completely. Training with randomised mass, friction, motor strength and delay helped on high stairs (30\% to 50\%) and little elsewhere.
+
+\begin{table}[t]\centering\small\begin{tabular}{lrrr}\toprule
+ & MuJoCo & Drake & Drake, \\ & & & real motors\\\midrule
+Flat & 100 / 100 & 100 / 100 & 100 / 100\\ Hurdles 16\,cm & 97 / 99 & 63 / 70 & 70 / 53\\ Blocks 14\,cm & 97 / 95 & 93 / 77 & 93 / 83\\ Stairs 10\,cm & 100 / 100 & 70 / 70 & 57 / 70\\ Stairs 13\,cm & 98 / 100 & 30 / 50 & 27 / 43\\ Jump 30\,cm & 100 / -- & 0 / -- & 0 / --\\\bottomrule\end{tabular}
+\caption{Courses finished (\%), original / randomised policy. 30 runs per Drake entry, so differences below about 15 points are not significant.}\label{tab:drake}\end{table}
+
+\textbf{Against classical control.} We wrote a convex model-predictive controller after Di Carlo et al.~\cite{mpc}. It tracks speed more exactly (0.008 against 0.057\,m/s error). The learned policy survives sideways pushes five times stronger (3.75 against 0.75\,m/s), walks at a friction of 0.05 against 0.4, and uses 36\% less energy per metre. Our controller has a fixed gait schedule, so this is a fair baseline, not the state of the art.
+
+\section{Finding, following, fetching}
+\begin{table}[t]\centering\small\begin{tabular}{p{4.6cm}l}\toprule
+Task & Result\\\midrule
+Find a named object, new house & 40 of 40\\
+Understand a sentence & 32 of 40 (rules: 23)\\
+Carry out a whole order & 12 of 12\\
+Follow a person for a minute & 10 of 16\\
+Two robots map a house & 9 of 12, 30\,s\\ \quad one robot & 12 of 12, 37\,s\\
+Camera-only map error & 18\,cm (laser: 3\,cm)\\
+Pick up a cube, drop it in a box & 50 of 50\\
+Open a door and walk through & 50 of 50\\
+ROS\,2 with Nav2: map and solve a maze & 11 of 12\\
+\bottomrule\end{tabular}\caption{Tasks on layouts not used in development.}\label{tab:tasks}\end{table}
+Results are in Table~\ref{tab:tasks}. Following a person is the weakest skill. Planning around where people \emph{will} be made it worse (8 bumps in 12 minutes against 0), because simulated people stop for the robot. After the first version found 34 of 40 objects, three causes were fixed (a wrong camera tilt, chair legs misread as orange, and glimpses that were ignored) and the test was repeated on 40 different houses.
+
+An arm of our own design (about 2\,kg) picks up cubes and opens doors using inverse kinematics. The standard policy fell over under it, so the legs were retrained with a wandering load. The arm is told object positions to within 1\,cm.
+
+\section{Was it luck?}
+The walking policy was trained from nothing three times per recipe, for 3 million decisions (Figure~\ref{fig:study}). With the difficulty ladder, runs finish 88, 90 and 86\% at 70\% obstacle height. Without it they finish 51, 98 and 99\%. The ladder does not improve the best case. It makes training dependable. A single run of each could have ``proved'' either side.
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{study.png}\caption{Every training run of the study.}\label{fig:study}\end{figure}
+
+\section{Limits}
+Nothing here has run on hardware. Rooms, objects and light are much simpler than a real home. Most locomotion policies receive exact body speed and ground height. The language model gets one sentence in five wrong. The camera-only map needs textured walls.
+
+\section{Conclusion}
+A complete chain from language to joint torques fits on two CPU cores. The most useful results are the failures: the second simulator shows which skills lean on the quirks of the first one, and gives a more honest picture of what a real robot would do.
+
+\small\begin{thebibliography}{9}\setlength{\itemsep}{0pt}
+\bibitem{rudin} N. Rudin, D. Hoeller, P. Reist, M. Hutter. Learning to walk in minutes using massively parallel deep reinforcement learning. CoRL, 2021.
+\bibitem{ppo} J. Schulman et al. Proximal policy optimization algorithms. arXiv:1707.06347, 2017.
+\bibitem{mujoco} E. Todorov, T. Erez, Y. Tassa. MuJoCo: A physics engine for model-based control. IROS, 2012.
+\bibitem{peng} X. B. Peng et al. Learning agile robotic locomotion skills by imitating animals. RSS, 2020.
+\bibitem{mpc} J. Di Carlo et al. Dynamic locomotion in the MIT Cheetah 3 through convex model-predictive control. IROS, 2018.
+\bibitem{dagger} S. Ross, G. Gordon, J. A. Bagnell. A reduction of imitation learning and structured prediction to no-regret online learning. AISTATS, 2011.
+\bibitem{drake} R. Tedrake and the Drake Development Team. Drake: Model-based design and verification for robotics, 2019.
+\bibitem{qwen} Qwen Team. Qwen2.5 technical report. arXiv:2412.15115, 2024.
+\end{thebibliography}
+\end{document}

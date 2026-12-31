@@ -10,11 +10,11 @@ pct = lambda x: f"{x:.0f}%"
 
 def study_graph(s):
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
-    fig, ax = plt.subplots(figsize=(8, 4), layout="constrained"); ends = {}
+    fig, ax = plt.subplots(figsize=(8, 4), layout="constrained")
     for (name, runs), c, z in zip(s["runs"].items(), ("#2a78d6", "#eb6834"), (3, 2)):
-        for r in runs: x, y = np.array(r["curve"]).T; ax.plot(x / 1e6, y, color=c, lw=2, alpha=.85, zorder=z)
-        ends[name] = np.mean([r["curve"][-1][1] for r in runs]); ax.text(s["steps"] / 1e6 * 1.02, ends[name], name[0].upper() + name[1:], va="center", color="#333", fontsize=10); ax.plot([], [], color=c, lw=2, label=name[0].upper() + name[1:])
-    ax.set_xlim(0, s["steps"] / 1e6 * 1.3); ax.set_ylim(-3, 103); ax.set_xlabel("million decisions of practice"); ax.set_ylabel("% of courses finished"); ax.set_title("Same recipe, different random starts. Each line is one training", loc="left", fontsize=11); ax.grid(axis="y", color="#e6e5e1"); ax.set_axisbelow(True); ax.legend(frameon=False, loc="upper left"); [ax.spines[k].set_visible(False) for k in ("top", "right", "left")]; fig.savefig("media/graphs/study.png", dpi=130); plt.close(fig)
+        for r in runs: x, y = np.array(r["curve"][:-2] + r["curve"][-1:]).T; ax.plot(x / 1e6, y, color=c, lw=2, alpha=.85, zorder=z)
+        ax.plot([], [], color=c, lw=2, label=name[0].upper() + name[1:])
+    ax.set_xlim(0, s["steps"] / 1e6); ax.set_ylim(-3, 103); ax.set_xlabel("million decisions of practice"); ax.set_ylabel("% of courses finished, 40% height"); ax.set_title("Same recipe, different random starts. Each line is one training", loc="left", fontsize=11); ax.grid(axis="y", color="#e6e5e1"); ax.set_axisbelow(True); ax.legend(frameon=False, loc="lower right"); [ax.spines[k].set_visible(False) for k in ("top", "right", "left")]; fig.savefig("media/graphs/study.png", dpi=130); plt.close(fig)
 
 
 def main():
@@ -39,7 +39,7 @@ def main():
     if (d := get("navigation/team")): rows.append(("Two robots map a house", f"{d['two_seconds']:.0f} s", f"{d['one_seconds']:.0f} s", "one robot"))
     if (d := get("vision/follow")):
         if "follow" in d: rows.append(("Follow a person for a minute", f"still with them in {d['follow']['still_with_them_at_the_end']} of {d['follow']['runs']}", "–", "–"))
-        if "predicting" in d: rows.append(("Bumps into walking people, per minute", f"{d['predicting']['bumps'] / d['predicting']['minutes']:.2f}", f"{d['not predicting']['bumps'] / d['not predicting']['minutes']:.2f}", "not predicting where they will be"))
+        if "predicting" in d: rows.append(("✗ Predict where people will walk: bumps in 12 minutes", d["predicting"]["bumps"], d["not predicting"]["bumps"], "only looking at where they are now. Prediction is switched off"))
     if (d := get("arm/results")): rows += [("Pick up a cube and drop it in a box", f"{d['cube_in_the_box']} of {d['tries']}", "–", "–"), ("Open a door with a handle and walk through", f"{d['through_the_door']} of {d['tries']}", "–", "–")]
     out += ["## Finding, following, fetching\n", table(("Test", "This robot", "Baseline", "Baseline is"), rows)]
     if (d := get("control/mpc_vs_learned")):
@@ -48,6 +48,7 @@ def main():
     if (o := get("transfer/original")) and (z := get("transfer/randomized")): out += ["## A second simulator\n", "See [the reality guide](7_REALITY.md) for the table and what it means.\n"]
     if (s := get("study")):
         study_graph(s); out += ["## Was it luck?\n", f"The walking brain, trained from nothing {len(next(iter(s['runs'].values())))} times per recipe, for {s['steps'] / 1e6:.0f} million decisions (the published one had 18 million).\n", "![Training curves of every run](../media/graphs/study.png)\n", table(("Recipe", "Courses finished at 40% height, every run", "At 70% height, every run"), [(n.capitalize(), ", ".join(pct(x["at_40_percent"]) for x in v), ", ".join(pct(x["at_70_percent"]) for x in v)) for n, v in s["runs"].items()])]
+    if s: out += ["**The ladder doesn't make the robot better. It makes training dependable.** Without it, two of three runs did better than any run with it, and one spent half its time falling over and never caught up. With it, all three ended within a few points of each other. Six runs are too few to say how often each happens. But one run of each could have \"proved\" either side.\n"]
     open("guides/RESULTS.md", "w", encoding="utf-8").write("\n".join(out)); print("guides/RESULTS.md written")
 
 

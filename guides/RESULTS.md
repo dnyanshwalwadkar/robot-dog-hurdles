@@ -60,10 +60,14 @@ Unless it says otherwise, the baseline is the brain the skill grew from, or a si
 |---|---|---|---|
 | Find a named object in a new house | 40 of 40, typically 23 s | – | – |
 | Understand a sentence | 32 of 40 | 23 of 40 | keyword rules |
+| Carry out a whole spoken-style order | 12 of 12 | – | – |
 | Walk by its own 3D laser map: hurdles, 16 cm | 100% | 0% | assuming flat ground |
 | Walk by its own 3D laser map: uneven blocks, 14 cm | 93% | 32% | assuming flat ground |
 | Walk by its own 3D laser map: stairs, 13 cm | 100% | 0% | assuming flat ground |
+| ✗ Find its way by camera alone (average error) | 18 cm | 3 cm | the laser |
 | Two robots map a house | 30 s | 37 s | one robot |
+| Follow a person for a minute | still with them in 10 of 16 | – | – |
+| ✗ Predict where people will walk: bumps in 12 minutes | 8 | 0 | only looking at where they are now. Prediction is switched off |
 | Pick up a cube and drop it in a box | 50 of 50 | – | – |
 | Open a door with a handle and walk through | 50 of 50 | – | – |
 
@@ -102,3 +106,16 @@ No exact speed, position or ground height: a gyro, joints and a small depth came
 ## A second simulator
 
 See [the reality guide](7_REALITY.md) for the table and what it means.
+
+## Was it luck?
+
+The walking brain, trained from nothing 3 times per recipe, for 3 million decisions (the published one had 18 million).
+
+![Training curves of every run](../media/graphs/study.png)
+
+| Recipe | Courses finished at 40% height, every run | At 70% height, every run |
+|---|---|---|
+| Full recipe | 99%, 99%, 98% | 88%, 90%, 86% |
+| No difficulty ladder | 72%, 100%, 100% | 51%, 98%, 99% |
+
+**The ladder doesn't make the robot better. It makes training dependable.** Without it, two of three runs did better than any run with it, and one spent half its time falling over and never caught up. With it, all three ended within a few points of each other. Six runs are too few to say how often each happens. But one run of each could have "proved" either side.

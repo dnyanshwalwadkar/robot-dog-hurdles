@@ -1,8 +1,12 @@
 # Robot dog
 
+[![tests](https://github.com/dnyanshwalwadkar/robot-dog-hurdles/actions/workflows/tests.yml/badge.svg)](https://github.com/dnyanshwalwadkar/robot-dog-hurdles/actions/workflows/tests.yml) [![ros2](https://github.com/dnyanshwalwadkar/robot-dog-hurdles/actions/workflows/ros2.yml/badge.svg)](https://github.com/dnyanshwalwadkar/robot-dog-hurdles/actions/workflows/ros2.yml) [![docker](https://github.com/dnyanshwalwadkar/robot-dog-hurdles/actions/workflows/docker.yml/badge.svg)](https://github.com/dnyanshwalwadkar/robot-dog-hurdles/actions/workflows/docker.yml)
+
 **Tell it what to find. It explores, draws a map, sees it, and goes there.**
 
-[![The robot finds a red ball in a house it has never seen, comes back and dances](media/language/find.gif)](media/language/find.mp4)
+[![The robot finds a red ball in a house it has never seen, comes back and dances](media/language/find.gif)](media/demo.mp4)
+
+### ▶ [Watch the 60-second demo](media/demo.mp4) · [Read the report](docs/report/report.pdf) · [All results](guides/RESULTS.md)
 
 A simulated [Unitree Go2](https://www.unitree.com/go2) robot dog that learned to walk, jump, take hard pushes, and find its way. Built with [MuJoCo](https://mujoco.org) and [PyTorch](https://pytorch.org), and trained on a 2-core CPU with no GPU.
 
@@ -23,9 +27,10 @@ Nothing to install. Real physics and every trained brain, on a computer or a pho
 | **Map a maze** with SLAM and remember it | 150 of 150 mazes | [5. SLAM](guides/5_SLAM.md) |
 | **Find a named object** in a new house, asked in plain English | 40 of 40 houses | [6. Finding things](guides/6_FINDING_THINGS.md) |
 | **Walk with only real senses:** gyro, joints, tiny camera | 85 to 99% on most courses. The first brain: 0% | [7. How real is it?](guides/7_REALITY.md) |
+| **Use an arm** to pick things up and open doors | 50 of 50, and 50 of 50 | [8. Arm](guides/8_ARM.md) |
 | **One brain for eleven skills** | 99 to 103% of the specialists' scores | [9. Movement](guides/9_MOVEMENT.md) |
 | **Move like a real dog**, and a **humanoid** that walks and dances | Never fell in 8 s, and 86 to 96% for 20 s | [9. Movement](guides/9_MOVEMENT.md) |
-| **Use an arm** to pick things up and open doors | 50 of 50, and 50 of 50 | [8. Arm](guides/8_ARM.md) |
+| **Two robots** share one map. **Follow** a person | 9 of 12 houses, faster than one robot. Still with them after a minute: 10 of 16 | [10. People and teams](guides/10_PEOPLE_AND_TEAMS.md) |
 | **Run on ROS 2** with Nav2, SLAM Toolbox and RViz | 11 of 12 new mazes mapped and solved | [ROS 2](guides/ROS2.md) |
 <!-- more results -->
 
@@ -47,13 +52,14 @@ Nothing to install. Real physics and every trained brain, on a computer or a pho
 
 ```bash
 git clone https://github.com/dnyanshwalwadkar/robot-dog-hurdles && cd robot-dog-hurdles
-pip install -r requirements.txt
-python -m robodog                                          # list every command
-python -m robodog.walk.watch --course mixed --level 0.7    # live 3D window (on macOS: mjpython -m ...)
-python -m robodog.walk.evaluate                            # repeat a test
+make setup          # installs everything into .venv. Without make: pip install -r requirements.txt
+make find           # the robot looks for a red ball
+make watch          # live 3D window
 ```
 
-Or with Docker: `docker build -t robodog . && docker run robodog`
+`python -m robodog` lists every command. On macOS, start live windows with `mjpython` instead of `python`.
+
+Or with Docker: `docker build -t robodog . && docker run robodog`. The whole repository is about 500 MB, because the videos and trained brains are included.
 
 ## Where things are
 
@@ -78,6 +84,7 @@ trained/          ready-made brains, test results and training logs
 docs/             the website: browser demo and explainer
 media/            videos, clips and graphs
 tests/            automatic checks, run on every push
+Dockerfile        everything installed, ready to run
 assets/           the robot model
 ```
 
@@ -85,7 +92,9 @@ More: [How the brain and the learning work](guides/HOW_IT_WORKS.md) · [All trai
 
 ## Limits
 
-Everything here is simulation, and none of these brains has run on a real robot. Most of them are given the robot's exact speed and the exact ground height, which a real robot has to estimate.
+Everything here is simulation, and none of these brains has run on a real robot. In a [second simulator](guides/7_REALITY.md#2-a-second-simulator), walking still works, high stairs drop to 30 to 50%, and jumping fails completely. Most brains are given the robot's exact speed and ground height. [One of them](guides/7_REALITY.md#1-only-real-senses) does without.
+
+What failed is written down too: the newer guides have a "what went wrong" part, and losing rows in [the results](guides/RESULTS.md) are marked ✗.
 
 ## Credits and licence
 

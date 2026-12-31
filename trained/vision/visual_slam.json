@@ -1,0 +1,24 @@
+{
+ "camera": {
+  "average_error_cm": 18.0,
+  "error_at_the_end_cm": 23.7,
+  "worst_run_cm": 35.7
+ },
+ "camera, no loop closing": {
+  "average_error_cm": 23.0,
+  "error_at_the_end_cm": 30.0,
+  "worst_run_cm": 48.5
+ },
+ "laser": {
+  "average_error_cm": 3.4,
+  "error_at_the_end_cm": 2.7,
+  "worst_run_cm": 6.4
+ },
+ "counting steps": {
+  "average_error_cm": 27.8,
+  "error_at_the_end_cm": 38.1,
+  "worst_run_cm": 51.8
+ },
+ "metres walked, typical": 14.9,
+ "houses": 12
+}

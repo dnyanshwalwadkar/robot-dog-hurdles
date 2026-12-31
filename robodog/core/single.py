@@ -41,6 +41,9 @@ class SingleDog:
         """One 20 ms step of a learned trick: stand (on the back legs), spin or dance."""
         self.trickster = getattr(self, "trickster", None) or Brain("trained/numpy/tricks.npz"); d = self.d; self.t += CTRL_DT / 2; o = make_obs(d.qpos[None, :19], d.qvel[None, :18], self.act[None], np.array([self.t]), self.flat); o[:, 9:11] = 0; x = np.zeros(8); x[{"stand": 4, "spin": 5, "dance": 6}[name]] = 1
         self.act = np.clip(self.trickster(np.r_[o[0], x]), -5, 5); act, self.cmd, self.t = self.act, self.cmd * 0, self.t - CTRL_DT; self.step(HOME + ACTION_SCALE * act)
+    def get_up(self):
+        """One 20 ms step of getting back onto four feet, from any position."""
+        self.riser = getattr(self, "riser", None) or Brain("trained/numpy/getup.npz"); d = self.d; o = make_obs(d.qpos[None, :19], d.qvel[None, :18], self.act[None], np.array([self.t]), self.flat); o[:, 9:11] = 0; x = np.zeros(8); x[3] = 1; act = np.clip(self.riser(np.r_[o[0], x]), -5, 5) * np.tile([3., 1.5, 1.5], 4); self.cmd = self.cmd * 0; self.act = act; self.step(HOME + ACTION_SCALE * act)
     @property
     def pose(self): p = self.d.qpos; w, x, y, z = p[3:7]; return np.array([p[0], p[1], np.arctan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))])
     @property

@@ -1,0 +1,12 @@
+name: docker
+on:
+  push: { paths: ["Dockerfile", ".dockerignore", "requirements.txt", ".github/workflows/docker.yml"] }
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t robodog .
+      - run: docker run --rm robodog python -m robodog
+      - run: docker run --rm robodog python -m robodog.vision.find_object "red ball" --house 7

@@ -1,0 +1,10 @@
+{
+ "houses": 12,
+ "one_finished": 12,
+ "two_finished": 9,
+ "one_seconds": 37.4,
+ "two_seconds": 30.2,
+ "found_each_other": 11,
+ "map_fit_error_cm": 7.3,
+ "falls": 1
+}

@@ -17,6 +17,7 @@ The robot turns that sentence into steps, explores a house it has never seen, dr
 | Things on its maps that weren't there | 11 of 163 |
 | **Recognise objects**, 800 new pictures | 84% average precision. The colour is right 94% of the time |
 | **Understand a sentence**, 40 sentences it wasn't tuned on | Language model 32 of 40, simple keyword rules 23 of 40 |
+| **Carry out a whole order**, such as "spin, then look for the red cone and return" | 12 of 12, in new houses |
 | **Walk by its own 3D laser map** | As well as when it is told the ground height: see [below](#3d-laser-mapping) |
 
 The first version found 34 of 40. I changed three things after looking at the failures, then tested on 40 *different* houses. That is where 40 of 40 comes from.
@@ -78,6 +79,7 @@ The Part 1 brain needs the ground height around its feet, and the simulator used
 - **The camera was tilted up when the distance maths thought it was tilted down.** Objects landed underground and were thrown away.
 - **Yellow chairs were called orange** because of their wooden legs. Now it reads the colour from the seat and back.
 - **"Come back" took 0.2 seconds.** It was still holding the route to the ball, and thought it had arrived.
+- **Standing on its back legs ended in a fall** in both orders that asked for it, because it had no way to come down again. Now its "get up from anything" brain lands it.
 - **A smaller language model (1.5 billion numbers) was worse than keyword rules:** 24 against 28 of 40, on the first set of sentences. The one used now has 3 billion.
 
 ## Limits
