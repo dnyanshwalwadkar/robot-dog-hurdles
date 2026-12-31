@@ -23,6 +23,7 @@ Nothing to install. Real physics and every trained brain, on a computer or a pho
 | **Map a maze** with SLAM and remember it | 150 of 150 mazes | [5. SLAM](guides/5_SLAM.md) |
 | **Find a named object** in a new house, asked in plain English | 40 of 40 houses | [6. Finding things](guides/6_FINDING_THINGS.md) |
 | **Use an arm** to pick things up and open doors | 50 of 50, and 50 of 50 | [8. Arm](guides/8_ARM.md) |
+| **Run on ROS 2** with Nav2, SLAM Toolbox and RViz | 11 of 12 new mazes mapped and solved | [ROS 2](guides/ROS2.md) |
 <!-- more results -->
 
 | [![Crossing hurdles, blocks and stairs](media/preview.gif)](media/training.mp4) | [![Picking up a cube and opening a door](media/arm/arm.gif)](media/arm/arm.mp4) |
@@ -61,6 +62,7 @@ robodog/          the code
   arm/              picking up and opening doors
   control/          a classic controller without AI, to compare with
   tools/            graphs and exports for the browser
+ros2/             the robot as a ROS 2 package, with Nav2 and SLAM Toolbox
 guides/           how everything works, with results and what went wrong
 trained/          ready-made brains, test results and training logs
 docs/             the website: browser demo and explainer

@@ -1,0 +1,80 @@
+<?xml version="1.0"?>
+<robot name="go2">
+  <material name="body"><color rgba="0.85 0.87 0.9 1"/></material>
+  <material name="leg"><color rgba="0.25 0.27 0.32 1"/></material>
+  <link name="base_link">
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><box size="0.3762 0.0935 0.114"/></geometry><material name="body"/></visual>
+    <visual><origin xyz="0.285 0 0.01" rpy="0 0 0"/><geometry><cylinder radius="0.05" length="0.09"/></geometry><material name="body"/></visual>
+    <visual><origin xyz="0.293 0 -0.06" rpy="0 0 0"/><geometry><sphere radius="0.047"/></geometry><material name="body"/></visual>
+  </link>
+  <link name="FL_hip">
+    <visual><origin xyz="0 0.08 0" rpy="1.5708 0 0"/><geometry><cylinder radius="0.046" length="0.04"/></geometry><material name="leg"/></visual>
+    <inertial><origin xyz="-0.0054 0.00194 -0.000105" rpy="1.5803 0.0049587 1.5783"/><mass value="0.678"/><inertia ixx="0.00088403" iyy="0.000596" izz="0.00047997" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <link name="FL_thigh">
+    <visual><origin xyz="0 0 -0.1065" rpy="0 1.5708 0"/><geometry><cylinder radius="0.017" length="0.204"/></geometry><material name="leg"/></visual>
+    <inertial><origin xyz="-0.00374 -0.0223 -0.0327" rpy="0.11974 -0.12714 1.166"/><mass value="1.152"/><inertia ixx="0.0059497" iyy="0.0058415" izz="0.00087879" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <link name="FL_calf">
+    <visual><origin xyz="0.008 0 -0.06" rpy="0 -0.21 0"/><geometry><cylinder radius="0.012" length="0.144"/></geometry><material name="leg"/></visual>
+    <visual><origin xyz="0.02 0 -0.148" rpy="0 0.05 0"/><geometry><cylinder radius="0.011" length="0.087"/></geometry><material name="leg"/></visual>
+    <visual><origin xyz="-0.002 0 -0.213" rpy="0 0 0"/><geometry><sphere radius="0.022"/></geometry><material name="leg"/></visual>
+    <inertial><origin xyz="0.0062959 -0.00062212 -0.14142" rpy="-0.0041427 -0.0085656 1.5607"/><mass value="0.24135"/><inertia ixx="0.0014901" iyy="0.0014636" izz="5.314e-05" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <link name="FR_hip">
+    <visual><origin xyz="0 -0.08 0" rpy="1.5708 0 0"/><geometry><cylinder radius="0.046" length="0.04"/></geometry><material name="leg"/></visual>
+    <inertial><origin xyz="-0.0054 -0.00194 -0.000105" rpy="1.5803 -0.0049587 1.5633"/><mass value="0.678"/><inertia ixx="0.00088403" iyy="0.000596" izz="0.00047997" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <link name="FR_thigh">
+    <visual><origin xyz="0 0 -0.1065" rpy="0 1.5708 0"/><geometry><cylinder radius="0.017" length="0.204"/></geometry><material name="leg"/></visual>
+    <inertial><origin xyz="-0.00374 0.0223 -0.0327" rpy="0.11974 0.12714 1.9756"/><mass value="1.152"/><inertia ixx="0.0059497" iyy="0.0058415" izz="0.00087879" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <link name="FR_calf">
+    <visual><origin xyz="0.01 0 -0.06" rpy="0 -0.2 0"/><geometry><cylinder radius="0.013" length="0.146"/></geometry><material name="leg"/></visual>
+    <visual><origin xyz="0.02 0 -0.148" rpy="0 0.05 0"/><geometry><cylinder radius="0.011" length="0.087"/></geometry><material name="leg"/></visual>
+    <visual><origin xyz="-0.002 0 -0.213" rpy="0 0 0"/><geometry><sphere radius="0.022"/></geometry><material name="leg"/></visual>
+    <inertial><origin xyz="0.0062959 0.00062212 -0.14142" rpy="-0.0041427 0.0085656 1.5809"/><mass value="0.24135"/><inertia ixx="0.0014901" iyy="0.0014636" izz="5.314e-05" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <link name="RL_hip">
+    <visual><origin xyz="0 0.08 0" rpy="1.5708 0 0"/><geometry><cylinder radius="0.046" length="0.04"/></geometry><material name="leg"/></visual>
+    <inertial><origin xyz="0.0054 0.00194 -0.000105" rpy="1.5613 0.0049587 1.5633"/><mass value="0.678"/><inertia ixx="0.00088403" iyy="0.000596" izz="0.00047997" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <link name="RL_thigh">
+    <visual><origin xyz="0 0 -0.1065" rpy="0 1.5708 0"/><geometry><cylinder radius="0.017" length="0.204"/></geometry><material name="leg"/></visual>
+    <inertial><origin xyz="-0.00374 -0.0223 -0.0327" rpy="0.11974 -0.12714 1.166"/><mass value="1.152"/><inertia ixx="0.0059497" iyy="0.0058415" izz="0.00087879" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <link name="RL_calf">
+    <visual><origin xyz="0.01 0 -0.06" rpy="0 -0.2 0"/><geometry><cylinder radius="0.013" length="0.146"/></geometry><material name="leg"/></visual>
+    <visual><origin xyz="0.02 0 -0.148" rpy="0 0.05 0"/><geometry><cylinder radius="0.011" length="0.087"/></geometry><material name="leg"/></visual>
+    <visual><origin xyz="-0.002 0 -0.213" rpy="0 0 0"/><geometry><sphere radius="0.022"/></geometry><material name="leg"/></visual>
+    <inertial><origin xyz="0.0062959 -0.00062212 -0.14142" rpy="-0.0041427 -0.0085656 1.5607"/><mass value="0.24135"/><inertia ixx="0.0014901" iyy="0.0014636" izz="5.314e-05" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <link name="RR_hip">
+    <visual><origin xyz="0 -0.08 0" rpy="1.5708 0 0"/><geometry><cylinder radius="0.046" length="0.04"/></geometry><material name="leg"/></visual>
+    <inertial><origin xyz="0.0054 -0.00194 -0.000105" rpy="1.5613 -0.0049587 1.5783"/><mass value="0.678"/><inertia ixx="0.00088403" iyy="0.000596" izz="0.00047997" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <link name="RR_thigh">
+    <visual><origin xyz="0 0 -0.1065" rpy="0 1.5708 0"/><geometry><cylinder radius="0.017" length="0.204"/></geometry><material name="leg"/></visual>
+    <inertial><origin xyz="-0.00374 0.0223 -0.0327" rpy="0.11974 0.12714 1.9756"/><mass value="1.152"/><inertia ixx="0.0059497" iyy="0.0058415" izz="0.00087879" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <link name="RR_calf">
+    <visual><origin xyz="0.01 0 -0.06" rpy="0 -0.2 0"/><geometry><cylinder radius="0.013" length="0.146"/></geometry><material name="leg"/></visual>
+    <visual><origin xyz="0.02 0 -0.148" rpy="0 0.05 0"/><geometry><cylinder radius="0.011" length="0.087"/></geometry><material name="leg"/></visual>
+    <visual><origin xyz="-0.002 0 -0.213" rpy="0 0 0"/><geometry><sphere radius="0.022"/></geometry><material name="leg"/></visual>
+    <inertial><origin xyz="0.0062959 0.00062212 -0.14142" rpy="-0.0041427 0.0085656 1.5809"/><mass value="0.24135"/><inertia ixx="0.0014901" iyy="0.0014636" izz="5.314e-05" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="FL_hip_joint" type="revolute"><parent link="base_link"/><child link="FL_hip"/><origin xyz="0.1934 0.0465 0" rpy="0 0 0"/><axis xyz="1 0 0"/><limit lower="-1.047" upper="1.047" effort="23.7" velocity="30"/></joint>
+  <joint name="FL_thigh_joint" type="revolute"><parent link="FL_hip"/><child link="FL_thigh"/><origin xyz="0 0.0955 0" rpy="0 0 0"/><axis xyz="0 1 0"/><limit lower="-1.571" upper="3.491" effort="23.7" velocity="30"/></joint>
+  <joint name="FL_calf_joint" type="revolute"><parent link="FL_thigh"/><child link="FL_calf"/><origin xyz="0 0 -0.213" rpy="0 0 0"/><axis xyz="0 1 0"/><limit lower="-2.723" upper="-0.8378" effort="45.43" velocity="30"/></joint>
+  <joint name="FR_hip_joint" type="revolute"><parent link="base_link"/><child link="FR_hip"/><origin xyz="0.1934 -0.0465 0" rpy="0 0 0"/><axis xyz="1 0 0"/><limit lower="-1.047" upper="1.047" effort="23.7" velocity="30"/></joint>
+  <joint name="FR_thigh_joint" type="revolute"><parent link="FR_hip"/><child link="FR_thigh"/><origin xyz="0 -0.0955 0" rpy="0 0 0"/><axis xyz="0 1 0"/><limit lower="-1.571" upper="3.491" effort="23.7" velocity="30"/></joint>
+  <joint name="FR_calf_joint" type="revolute"><parent link="FR_thigh"/><child link="FR_calf"/><origin xyz="0 0 -0.213" rpy="0 0 0"/><axis xyz="0 1 0"/><limit lower="-2.723" upper="-0.8378" effort="45.43" velocity="30"/></joint>
+  <joint name="RL_hip_joint" type="revolute"><parent link="base_link"/><child link="RL_hip"/><origin xyz="-0.1934 0.0465 0" rpy="0 0 0"/><axis xyz="1 0 0"/><limit lower="-1.047" upper="1.047" effort="23.7" velocity="30"/></joint>
+  <joint name="RL_thigh_joint" type="revolute"><parent link="RL_hip"/><child link="RL_thigh"/><origin xyz="0 0.0955 0" rpy="0 0 0"/><axis xyz="0 1 0"/><limit lower="-0.5236" upper="4.538" effort="23.7" velocity="30"/></joint>
+  <joint name="RL_calf_joint" type="revolute"><parent link="RL_thigh"/><child link="RL_calf"/><origin xyz="0 0 -0.213" rpy="0 0 0"/><axis xyz="0 1 0"/><limit lower="-2.723" upper="-0.8378" effort="45.43" velocity="30"/></joint>
+  <joint name="RR_hip_joint" type="revolute"><parent link="base_link"/><child link="RR_hip"/><origin xyz="-0.1934 -0.0465 0" rpy="0 0 0"/><axis xyz="1 0 0"/><limit lower="-1.047" upper="1.047" effort="23.7" velocity="30"/></joint>
+  <joint name="RR_thigh_joint" type="revolute"><parent link="RR_hip"/><child link="RR_thigh"/><origin xyz="0 -0.0955 0" rpy="0 0 0"/><axis xyz="0 1 0"/><limit lower="-0.5236" upper="4.538" effort="23.7" velocity="30"/></joint>
+  <joint name="RR_calf_joint" type="revolute"><parent link="RR_thigh"/><child link="RR_calf"/><origin xyz="0 0 -0.213" rpy="0 0 0"/><axis xyz="0 1 0"/><limit lower="-2.723" upper="-0.8378" effort="45.43" velocity="30"/></joint>
+  <link name="head_camera"/>
+  <joint name="head_camera_joint" type="fixed"><parent link="base_link"/><child link="head_camera"/><origin xyz="0.33 0 0.06" rpy="-1.7104 0 -1.5708"/></joint>
+</robot>
