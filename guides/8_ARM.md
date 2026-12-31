@@ -16,11 +16,17 @@ The dog picks a cube up from the floor and drops it in a box. It also opens a do
 | Door opened, and walked through | 50 of 50 |
 | Falls | 0 |
 
+## In your browser
+
+**[Pick up a cube](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html#pick)** · **[Open a door](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html#door)**
+
+The same physics, the same legs brain and the same arm maths, on a computer or a phone. Click the grass to move the cube or the box, push the robot while it works, or give it the old legs and watch what happens. In 100 runs of each it dropped every cube in the box and got through every door (`node tests/browser_arm.mjs 100`).
+
 ## How it works
 
 **The arm is classic robotics.** 50 times a second it works out which five joint angles put the fingers at the right spot (*inverse kinematics*). Because it does this again and again from the body's real position, the fingers stay steady while the body sways.
 
-**The legs are learned.** The arm weighs about 2 kg, and stretched out in front it pulls the nose down. The steering brain from Part 3 had never felt that, and fell over every time. So it practised for 6 million more decisions with a weight wandering about on its back. After that it stands level to within a degree or so while the arm works.
+**The legs are learned.** The arm weighs about 2 kg, and stretched out in front it pulls the nose down. The steering brain from Part 3 had never felt that, and fell every time it reached for the floor. (It does manage the door, where the arm stays high.) So it practised for 6 million more decisions with a weight wandering about on its back. After that it stands level to within a degree or so while the arm works.
 
 **The door is locked** until the handle is pressed down far enough, like a real one. The dog can't simply push it open.
 

@@ -1,6 +1,7 @@
 // The robot dog lab: every brain, course and test, with real MuJoCo physics. No drawing here, so it also runs in Node.
 import { Slam, RAYS as BEAMS, RANGE } from './slam.js';
 import { Errands, house } from './house.js';
+import { Arm } from './arm.js';
 const HOME = [0, .9, -1.8, 0, .9, -1.8, 0, .9, -1.8, 0, .9, -1.8], SCALE = [.2, .45, .45], REACH = [3, 1.5, 1.5];
 export const DT = .02, LANE = .75, PLATFORM = .6;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), PI = Math.PI;
@@ -89,6 +90,8 @@ export const SCENES = {
   findway: { name: 'Solve a maze', short: 'Maze', group: 'Play', own: 'steer', brains: ['steer', 'real'], secs: 90, dial: { name: 'Maze size', min: 2, max: 6, top: 7, step: 1, at: 5, show: v => `${v} × ${v - 1} rooms` }, test: 'reach the target inside the maze' },
   slam:    { name: 'Map a maze (SLAM)', short: 'Map it', group: 'Play', own: 'steer', brains: ['steer', 'real'], secs: 300, dial: { name: 'Maze size', min: 2, max: 7, top: 7, step: 1, at: 5, show: v => `${v} × ${v - 1} rooms` }, test: 'map the whole maze, then walk to the target' },
   field:   { name: 'Cross an obstacle field', short: 'Field', group: 'Play', own: 'steer', brains: ['steer', 'real'], secs: 90, dial: { name: 'Obstacles', min: 0, max: 16, top: 22, step: 1, at: 12, show: v => `${v}` }, test: 'reach the target through the obstacles' },
+  pick:    { name: 'Pick up a cube', short: 'Pick up', group: 'Arm', own: 'laden', brains: ['laden', 'steer'], secs: 60, arm: 'arm', test: 'drop the cube in the box within a minute' },
+  door:    { name: 'Open a door', short: 'Open a door', group: 'Arm', own: 'laden', brains: ['laden', 'steer'], secs: 60, arm: 'door', test: 'open the door and walk through within a minute' },
   hurdles: { name: 'Hurdles', group: 'Walk', own: 'walk', brains: ['walk', 'onebrain', 'jump', 'camera'], secs: 30, make: repeat(6, 'hurdle'), dial: { name: 'Hurdle height', min: .02, max: .16, top: .26, step: .01, at: .14, show: cm } },
   blocks:  { name: 'Uneven blocks', short: 'Blocks', group: 'Walk', own: 'walk', brains: ['walk', 'onebrain', 'jump', 'camera'], secs: 30, make: repeat(2, 'blocks'), dial: { name: 'Block height', min: .02, max: .14, top: .24, step: .01, at: .12, show: cm } },
   stairs:  { name: 'Stairs', group: 'Walk', own: 'walk', brains: ['walk', 'onebrain', 'jump', 'camera'], secs: 30, make: repeat(2, 'stairs'), dial: { name: 'Step height', min: .02, max: .13, top: .20, step: .01, at: .12, show: cm } },
@@ -106,7 +109,7 @@ export const SCENES = {
   spin:    { name: 'Spin', group: 'Tricks', own: 'tricks', brains: ['tricks'], secs: 8, test: 'spin for 8 seconds without falling' },
   dance:   { name: 'Dance', group: 'Tricks', own: 'tricks', brains: ['tricks'], secs: 8, test: 'dance for 8 seconds without falling' },
 };
-export const BRAINS = { walk: 'Walker', jump: 'Jumper', steer: 'Steering', gaps: 'Gap jumper', slopes: 'Slopes and ice', run: 'Runner', getup: 'Getting up', onebrain: 'One brain', tricks: 'Tricks', carry: 'Load carrier', crawl: 'Crawler', real: 'Ready for reality', backflip: 'Backflip', camera: 'Camera walker', navigator: 'Navigator' };
+export const BRAINS = { walk: 'Walker', jump: 'Jumper', steer: 'Steering', laden: 'Used to the arm', gaps: 'Gap jumper', slopes: 'Slopes and ice', run: 'Runner', getup: 'Getting up', onebrain: 'One brain', tricks: 'Tricks', carry: 'Load carrier', crawl: 'Crawler', real: 'Ready for reality', backflip: 'Backflip', camera: 'Camera walker', navigator: 'Navigator' };
 export const WORLD = { gravity: 9.81, weight: 0, strength: 1, noise: 0, delay: 0, grip: null, shoves: false, push: .5, cover: false };   // grip null = the course's own floor
 export const WORST = { ...WORLD, weight: 4, strength: .7, noise: 1, delay: 2, grip: .32 };
 const NOISE = [...Array(3).fill(.2), ...Array(3).fill(.06), ...Array(3).fill(.03), 0, 0, ...Array(12).fill(.02), ...Array(12).fill(.06)];
@@ -115,7 +118,7 @@ const RAYS = []; { const c = Math.cos(32 * PI / 180), s = Math.sin(32 * PI / 180
 const LO = [-.2, -.3, -1.1], HI = [.9, .3, 1.1];
 
 export class Lab {
-  constructor(mj, xml, xmlLoad, brains) { this.mj = mj; const strip = x => x.replace(/<geom name="obs\d+"[^>]*\/>/g, ''); this.xml = strip(xml); this.xmlLoad = strip(xmlLoad); this.brains = brains; this.command = [0, 0, 0]; }
+  constructor(mj, xml, xmlLoad, brains, xmlArm = {}) { this.mj = mj; const strip = x => x.replace(/<geom name="obs\d+"[^>]*\/>/g, ''); this.xml = strip(xml); this.xmlLoad = strip(xmlLoad); this.xmlArm = Object.fromEntries(Object.entries(xmlArm).map(([k, x]) => [k, strip(x)])); this.brains = brains; this.command = [0, 0, 0]; }
 
   // set: {scene, brain, dial, ground, pieces, world}
   start(set, seed) {
@@ -131,9 +134,9 @@ export class Lab {
     else if (set.scene === 'ice') { o.push(box(4.2, 0, 3.4, LANE, .004, 'ice')); finish = 7; }
     else if (S.make) finish = S.make(r, d, o, set);
     this.boxes = o; this.finish = finish; this.bars = o.filter(b => b.k === 'bar');
-    this.data?.delete(); this.model?.delete();
+    this.arm?.free(); this.arm = null; this.data?.delete(); this.model?.delete();
     const g = o.map(b => { const f = 'type="box" contype="1" conaffinity="0" friction="0.8 0.02 0.01"'; if (b.under !== undefined) return `<geom ${f} size="${b.hx} ${b.hy} .03" pos="${b.x} ${b.y} ${b.under + .03}"/>`; if (b.slope) { const a = Math.atan(b.slope), c = Math.cos(a), s = Math.sin(a); return `<geom ${f} size="${b.hx / c} ${b.hy} .05" pos="${b.x + s * .05} ${b.y} ${b.h - c * .05}" quat="${Math.cos(-a / 2)} 0 ${Math.sin(-a / 2)} 0"/>`; } return `<geom ${f} size="${b.hx} ${b.hy} ${b.h / 2 + .05}" pos="${b.x} ${b.y} ${b.h / 2 - .05}"/>`; }).join('');
-    const xml = (S.load ? this.xmlLoad : this.xml).replace('<option ', `<option gravity="0 0 ${-W.gravity}" `).replace('</worldbody>', g + '</worldbody>');
+    const xml = (S.arm ? this.xmlArm[S.arm] : S.load ? this.xmlLoad : this.xml).replace('<option ', `<option gravity="0 0 ${-W.gravity}" `).replace('</worldbody>', g + '</worldbody>');
     const m = this.model = this.mj.MjModel.from_xml_string(xml), D = this.data = new this.mj.MjData(m);
     // the world settings
     if (!this.feet) { this.feet = []; for (let i = 0; i < m.ngeom; i++) if (['FL', 'FR', 'RL', 'RR'].includes(this.mj.mj_id2name(m, 5, i))) this.feet.push(i); }
@@ -148,7 +151,7 @@ export class Lab {
     if (set.scene === 'getup') { const a = d * PI / 180 * (r() < .5 ? -1 : 1), w = r.n() * .5; quat = [Math.cos(a / 2), Math.sin(a / 2) * Math.cos(w), Math.sin(a / 2) * Math.sin(w), 0]; z0 = .34; j = .6; }
     const y = set.scene === 'getup' ? 0 : r.u(-.15, .15); [0, y, z0, ...quat].forEach((v, i) => q[i] = v); for (let i = 0; i < 12; i++) q[7 + i] = HOME[i] + r.u(-j, j);
     if (S.load) [-.01, y, z0 + .145, ...quat].forEach((v, i) => q[19 + i] = v);
-    this.mj.mj_forward(m, D);
+    this.mj.mj_forward(m, D); if (S.arm) this.arm = new Arm(this, set.scene, set.place);
     this.act = new Float64Array(12); this.queue = [new Float64Array(12), new Float64Array(12), new Float64Array(12)]; this.bias = NOISE.map(s => s * W.noise * r.n() * .7);
     this.clock0 = set.scene === 'flip' ? 0 : r.u(0, .5); this.clock = 0; this.time = 0; this.turn = 0; this.steady = 0; this.next = 0; this.mapped = null; this.want = null; this.state = 'running'; this.why = ''; this.air = this.bestAir = 0; this.topSpeed = 0; this.h = new Float64Array(192); this.n = 0; this.last = [0, 0, 0];
     this.tipped = null; this.now = [0, 0, 0]; this.command = [0, 0, 0]; this.trick = { flip: 'flip', stand: 'stand', spin: 'spin', dance: 'dance', getup: 'getup' }[set.scene] || null;
@@ -169,7 +172,7 @@ export class Lab {
   }
   extras(brain) {
     const x = new Array(8).fill(0), t = this.trick, X = this.data.qpos[0];
-    if (brain === 'steer' || brain === 'real') { for (let i = 0; i < 3; i++) x[i] = this.now[i]; x[3] = Math.abs(x[0]) + Math.abs(x[1]) + Math.abs(x[2]) < .05 ? 1 : 0; }
+    if (['steer', 'real', 'laden'].includes(brain)) { for (let i = 0; i < 3; i++) x[i] = this.now[i]; x[3] = Math.abs(x[0]) + Math.abs(x[1]) + Math.abs(x[2]) < .05 ? 1 : 0; }
     if (brain === 'tricks') x[{ stand: 4, spin: 5, dance: 6 }[t]] = 1; if (brain === 'getup') x[3] = 1;
     if (brain === 'backflip') { x[4] = 1; x[5] = this.time; x[6] = clamp(this.turn, -1, 7) / 3; x[7] = Math.sin(PI * this.time); }
     if (brain === 'crawl') { const b = this.bars[this.next]; x[4] = b ? clamp(b.a - X, -.8, 1.5) : 1.5; x[5] = b && b.a - X < 1.5 ? (.40 - b.under) * 8 : 0; x[6] = b ? clamp(b.b - X, -.4, 1.5) : 1.5; }
@@ -210,17 +213,18 @@ export class Lab {
     if (this.state !== 'running') { const u = D.ctrl; for (let i = 0; i < 12; i++) u[i] = HOME[i]; for (let i = 0; i < 5; i++) this.mj.mj_step(this.model, D); this.pose(); return; }
     const brain = t ? { flip: 'backflip', getup: 'getup' }[t] || 'tricks' : this.brain, hz = brain === 'tricks' ? 1 : brain === 'run' ? 3 : 2;
     if (sc === 'drive') { if (this.auto && this.n % 100 === 0) this.command = this.r() < .15 ? [0, 0, 0] : [this.r.u(-.6, 1), this.r.u(-.4, .4), this.r.u(-1.2, 1.2)]; const k = [.05, .03, .08]; for (let i = 0; i < 3; i++) this.now[i] += clamp(this.command[i] - this.now[i], -k[i], k[i]); }
-    if (this.slam) this.mapping(); else if (this.goal && this.n % 10 === 0) this.navigate();
-    const flat = sc === 'drive' || !!this.slam || !!this.goal, o = this.senses(!['steer', 'real', 'tricks', 'getup', 'backflip'].includes(brain), flat ? [] : this.boxes, hz); let a;
+    if (this.arm) this.arm.tick(); else if (this.slam) this.mapping(); else if (this.goal && this.n % 10 === 0) this.navigate();
+    const flat = sc === 'drive' || !!this.arm || !!this.slam || !!this.goal, o = this.senses(!['steer', 'real', 'laden', 'tricks', 'getup', 'backflip'].includes(brain), flat ? [] : this.boxes, hz); let a;
     if (brain === 'camera') { if (this.n % 5 === 0) this.photo();[a, this.h] = thinkCamera(this.brains.camera, o.slice(0, 49), this.pic, this.h); } else a = think(this.brains[brain], brain === 'walk' || brain === 'jump' ? o : o.concat(this.extras(brain)));
     a = Float64Array.from(a, (v, i) => clamp(v, -5, 5) * (brain === 'getup' ? REACH[i % 3] : 1)); this.queue = [a, this.queue[0], this.queue[1]]; this.act = this.queue[W.delay];
     const u = D.ctrl; for (let i = 0; i < 12; i++) u[i] = HOME[i] + SCALE[i % 3] * this.act[i];
     for (let i = 0; i < 5; i++) this.mj.mj_step(this.model, D);
+    this.arm?.after();
     if (W.shoves && this.r() < DT / 4) { this.kick(this.r.u(-W.push, W.push), this.r.u(-W.push, W.push)); }
     this.n++; this.clock += DT; this.time += DT; this.turn -= D.qvel[4] * DT; this.pose(); this.judge(sc);
   }
   judge(sc) {
-    const q = this.data.qpos, s = this.data.sensordata, up = this.up, z = q[2], belly = s[32] > 1, touch = s[24] > 1 || s[25] > 1 || s[26] > 1 || s[27] > 1;
+    const q = this.data.qpos, s = this.data.sensordata, up = this.up, z = q[2], belly = s[32] > 1 && !this.arm, touch = s[24] > 1 || s[25] > 1 || s[26] > 1 || s[27] > 1;
     this.air = touch ? 0 : this.air + DT; this.bestAir = Math.max(this.bestAir, this.air); this.steady = up > .9 && z > .2 ? this.steady + 1 : 0; this.topSpeed = Math.max(this.topSpeed, this.speed()[0]);
     const end = (st, why) => { this.state = st; this.why = why; };
     if (!Number.isFinite(q[0])) return end('fell', 'Physics error');
@@ -229,6 +233,7 @@ export class Lab {
     if (sc === 'getup') { if (this.time >= this.S.secs) this.steady > 25 ? end('finished', 'Standing') : end('fell', 'Still down'); return; }
     if (sc === 'flip') { if (this.time > 2.2 && this.turn > 5.2 && up > .9 && z > .18) end('finished', 'Landed it'); else if (belly || this.time > this.S.secs) end('fell', 'Missed the landing'); return; }
     if (sc === 'stand') { if (belly || up < -.5) return end('fell', 'Fell over'); } else if (up < (['boxes', 'walls', 'mixed', 'build'].includes(sc) ? .3 : .4) || belly) return end('fell', belly && sc === 'crawl' ? 'Touched a bar or fell' : 'Fell');
+    if (this.arm?.result) return end(this.arm.result === 'Missed the box' ? 'fell' : 'finished', this.arm.result);
     if (sc === 'gaps' && z < PLATFORM + .1) return end('fell', 'Fell into the gap');
     if (sc === 'crawl' && this.bars[this.next] && q[0] > this.bars[this.next].b + .42) this.next++;
     if (this.S.load) { const R = this.R, d = [q[19] - q[0], q[20] - q[1], q[21] - q[2]], l = [0, 1, 2].map(i => R[i] * d[0] + R[3 + i] * d[1] + R[6 + i] * d[2]); if (l[2] < .1 || Math.abs(l[0] + .01) > .13 || Math.abs(l[1]) > .1) return end('fell', 'Dropped the load'); }
