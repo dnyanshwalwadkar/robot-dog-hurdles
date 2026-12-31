@@ -1,0 +1,79 @@
+{
+ "walk": {
+  "share_of_points": 99,
+  "specialist_fell": 1,
+  "specialist_finished": 99,
+  "one_brain_fell": 4,
+  "one_brain_finished": 95
+ },
+ "steer": {
+  "share_of_points": 99,
+  "specialist_fell": 0,
+  "specialist_finished": 0,
+  "one_brain_fell": 0,
+  "one_brain_finished": 0
+ },
+ "gaps": {
+  "share_of_points": 100,
+  "specialist_fell": 1,
+  "specialist_finished": 99,
+  "one_brain_fell": 1,
+  "one_brain_finished": 99
+ },
+ "slopes": {
+  "share_of_points": 101,
+  "specialist_fell": 1,
+  "specialist_finished": 99,
+  "one_brain_fell": 0,
+  "one_brain_finished": 100
+ },
+ "run": {
+  "share_of_points": 100,
+  "specialist_fell": 0,
+  "specialist_finished": 0,
+  "one_brain_fell": 0,
+  "one_brain_finished": 0
+ },
+ "getup": {
+  "share_of_points": 100,
+  "specialist_fell": 0,
+  "specialist_finished": 100,
+  "one_brain_fell": 0,
+  "one_brain_finished": 100
+ },
+ "onebrain": {
+  "share_of_points": 100,
+  "specialist_fell": 19,
+  "specialist_finished": 81,
+  "one_brain_fell": 21,
+  "one_brain_finished": 79
+ },
+ "tricks": {
+  "share_of_points": 100,
+  "specialist_fell": 0,
+  "specialist_finished": 0,
+  "one_brain_fell": 0,
+  "one_brain_finished": 0
+ },
+ "carry": {
+  "share_of_points": 100,
+  "specialist_fell": 0,
+  "specialist_finished": 100,
+  "one_brain_fell": 0,
+  "one_brain_finished": 100
+ },
+ "crawl": {
+  "share_of_points": 100,
+  "specialist_fell": 0,
+  "specialist_finished": 69,
+  "one_brain_fell": 0,
+  "one_brain_finished": 66
+ },
+ "backflip": {
+  "share_of_points": 103,
+  "specialist_fell": 0,
+  "specialist_finished": 100,
+  "one_brain_fell": 0,
+  "one_brain_finished": 100
+ }
+}

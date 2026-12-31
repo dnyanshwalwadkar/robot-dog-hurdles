@@ -1,0 +1,70 @@
+{
+ "learned": {
+  "walk": {
+   "stayed_up_20_s": 86,
+   "joint_error_degrees": 11.1,
+   "forward_speed": 0.54
+  },
+  "sidestep": {
+   "stayed_up_20_s": 96,
+   "joint_error_degrees": 9.1,
+   "forward_speed": 0.0
+  },
+  "groove": {
+   "stayed_up_20_s": 90,
+   "joint_error_degrees": 10.0,
+   "forward_speed": 0.01
+  }
+ },
+ "gentle_shoves": {
+  "walk": {
+   "stayed_up_20_s": 78,
+   "joint_error_degrees": 11.2,
+   "forward_speed": 0.54
+  },
+  "sidestep": {
+   "stayed_up_20_s": 56,
+   "joint_error_degrees": 9.1,
+   "forward_speed": 0.0
+  },
+  "groove": {
+   "stayed_up_20_s": 72,
+   "joint_error_degrees": 10.2,
+   "forward_speed": 0.01
+  }
+ },
+ "hard_shoves": {
+  "walk": {
+   "stayed_up_20_s": 46,
+   "joint_error_degrees": 11.4,
+   "forward_speed": 0.56
+  },
+  "sidestep": {
+   "stayed_up_20_s": 14,
+   "joint_error_degrees": 9.2,
+   "forward_speed": 0.03
+  },
+  "groove": {
+   "stayed_up_20_s": 14,
+   "joint_error_degrees": 10.3,
+   "forward_speed": 0.02
+  }
+ },
+ "playback": {
+  "walk": {
+   "stayed_up_20_s": 0,
+   "joint_error_degrees": 9.0,
+   "forward_speed": 0.64
+  },
+  "sidestep": {
+   "stayed_up_20_s": 0,
+   "joint_error_degrees": 7.6,
+   "forward_speed": -0.41
+  },
+  "groove": {
+   "stayed_up_20_s": 0,
+   "joint_error_degrees": 7.6,
+   "forward_speed": -0.26
+  }
+ }
+}

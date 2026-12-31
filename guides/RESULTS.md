@@ -30,6 +30,30 @@ Unless it says otherwise, the baseline is the brain the skill grew from, or a si
 | Spin | 100% | 6.1° | 0.13 (0.17) m/s | 1.57 (2.34) rad/s | 75% |
 | Backwards | 100% | 7.2° | 1.35 (1.5) m/s | 0.22 (0.0) rad/s | 0% |
 
+## One brain for eleven skills
+
+| Skill | Points, compared with its specialist | Finishes: one brain | Finishes: specialist | Falls: one brain | Falls: specialist |
+|---|---|---|---|---|---|
+| Walk over obstacles | 99% | 95% | 99% | 4% | 1% |
+| Steer | 99% | – | – | 0% | 0% |
+| Leap across gaps | 100% | 99% | 99% | 1% | 1% |
+| Slopes and ice | 101% | 100% | 99% | 0% | 1% |
+| Run | 100% | – | – | 0% | 0% |
+| Get up after a fall | 100% | 100% | 100% | 0% | 0% |
+| Walk and jump, mixed course | 100% | 79% | 81% | 21% | 19% |
+| Stand, spin, dance | 100% | – | – | 0% | 0% |
+| Carry a load | 100% | 100% | 100% | 0% | 0% |
+| Crawl | 100% | 66% | 69% | 0% | 0% |
+| Backflip | 103% | 100% | 100% | 0% | 0% |
+
+## The humanoid
+
+| Movement | Stays up for 20 s | With gentle shoves (0.2 m/s) | ✗ With harder shoves (0.4 m/s) | Joints off by | The same plan, only played back |
+|---|---|---|---|---|---|
+| Walk | 86% | 78% | 46% | 11.1° | 0% |
+| Sidestep | 96% | 56% | 14% | 9.1° | 0% |
+| Groove | 90% | 72% | 14% | 10.0° | 0% |
+
 ## Finding, following, fetching
 
 | Test | This robot | Baseline | Baseline is |

@@ -86,3 +86,29 @@ def test_arm_picks_up_and_opens_a_door():
 def test_classic_controller_walks():
     pytest.importorskip("osqp"); from robodog.control.mpc import Classic, run
     ok, error, _ = run(Classic, (.6, 0, 0), 4); assert ok and error < .1
+
+
+def test_one_brain_does_every_skill():
+    from robodog.skills.all_in_one import NAMES, dress, load, world
+    net = load(); fell = 0
+    for i, n in enumerate(NAMES):
+        e = world(n, 8, .5, 3); o = e.reset()
+        with torch.no_grad():
+            for _ in range(60): o, _, d, _ = e.step(net(torch.from_numpy(dress(o, i))).numpy()); fell += sum(s[3] for s in e.stats[-int(d.sum()):]) if d.any() else 0
+    assert fell <= 6
+
+
+def test_moves_like_a_dog():
+    from robodog.imitation.dog_motion import test
+    act = brain("trained/skills/dog.zip"); r = test(lambda o, e: act(o), n=8, seconds=4); assert np.mean([v["stayed_up"] for v in r.values()]) >= 90
+
+
+def test_humanoid_stays_up():
+    from robodog.humanoid.learn import test
+    m = PPO.load("trained/humanoid/g1.zip", device="cpu"); r = test(lambda o: m.predict(o, deterministic=True)[0], n=12, seconds=5, push=0.); assert np.mean([v["stayed_up_20_s"] for v in r.values()]) >= 75
+
+
+def test_walks_with_real_senses_only():
+    """The sensor-only brain finishes courses where the Part 1 brain, with the same senses, can't."""
+    from robodog.realism.sensors_only import load, test
+    assert test(load(), "blocks", .5, n=20)[0] >= 80

@@ -26,6 +26,8 @@ Every trained brain is in this repository as an ordinary file. Cloning the proje
 | [`trained/skills/sensors.pt`](../trained/skills/sensors.pt) | Walker with real senses only | Part 7 | 45 senses + 24 × 16 depth picture, GRU memory of 224 → 12 | 1.4 MB |
 | [`trained/robust/policy.zip`](../trained/robust/policy.zip) | Walker, practised with varied physics | Part 7 | 97 → 256 → 128 → 12 | 1.6 MB |
 | [`trained/skills/dog.zip`](../trained/skills/dog.zip) | Moves like a real dog | Part 9 | 105 → 256 → 128 → 12 | 1.6 MB |
+| [`trained/skills/all_in_one.pt`](../trained/skills/all_in_one.pt) | One brain for eleven skills | Part 9 | 116 → 384 → 256 → 128 → 12 | 0.7 MB |
+| [`trained/humanoid/g1.zip`](../trained/humanoid/g1.zip) | Humanoid | Part 9 | 137 → 256 → 128 → 29 | 1.9 MB |
 
 The walker, the jumper and nine of the Part 3 brains had extra practice against pushes in [Part 4](4_PUSHES.md). Their originals are in [`trained/before_push/`](../trained/before_push).
 

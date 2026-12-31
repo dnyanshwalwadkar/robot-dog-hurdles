@@ -29,7 +29,7 @@ def main():
     if (d := get("skills/all_in_one")):
         from robodog.skills.all_in_one import SHOW
         out += ["## One brain for eleven skills\n", table(("Skill", "Points, compared with its specialist", "Finishes: one brain", "Finishes: specialist", "Falls: one brain", "Falls: specialist"), [(("✗ " if v["share_of_points"] < 90 else "") + SHOW[n], pct(v["share_of_points"]), *(pct(v[f"{x}_finished"]) if v["specialist_finished"] else "–" for x in ("one_brain", "specialist")), pct(v["one_brain_fell"]), pct(v["specialist_fell"])) for n, v in d.items()])]
-    if (d := get("humanoid/results")): out += ["## The humanoid\n", table(("Movement", "Stays up for 20 s with shoves", "Joints off by", "The same plan, only played back"), [(n.capitalize(), pct(v["stayed_up_20_s"]), f"{v['joint_error_degrees']}°", pct(d["playback"][n]["stayed_up_20_s"]) + " stay up") for n, v in d["learned"].items()])]
+    if (d := get("humanoid/results")): out += ["## The humanoid\n", table(("Movement", "Stays up for 20 s", "With gentle shoves (0.2 m/s)", "✗ With harder shoves (0.4 m/s)", "Joints off by", "The same plan, only played back"), [(n.capitalize(), *(pct(d[k][n]["stayed_up_20_s"]) for k in ("learned", "gentle_shoves", "hard_shoves")), f"{v['joint_error_degrees']}°", pct(d["playback"][n]["stayed_up_20_s"])) for n, v in d["learned"].items()])]
     rows = []
     if (d := get("vision/find_object")): rows.append(("Find a named object in a new house", f"{d['found']} of {d['searches']}, typically {d['median_seconds']:.0f} s", "–", "–"))
     if (d := get("language/plan")): rows.append(("Understand a sentence", f"{d['language model']['right']} of {d['language model']['of']}", f"{d['simple rules']['right']} of {d['simple rules']['of']}", "keyword rules"))
