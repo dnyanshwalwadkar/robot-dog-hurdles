@@ -59,7 +59,7 @@ make watch          # live 3D window
 
 `python -m robodog` lists every command. On macOS, start live windows with `mjpython` instead of `python`.
 
-Or with Docker: `docker build -t robodog . && docker run robodog`. The whole repository is about 500 MB, because the videos and trained brains are included.
+Or with Docker: `docker build -t robodog . && docker run robodog`. The whole repository is about 400 MB, because the videos and trained brains are included.
 
 ## Where things are
 
