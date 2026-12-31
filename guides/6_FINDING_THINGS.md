@@ -6,7 +6,7 @@ The robot turns that sentence into steps, explores a house it has never seen, dr
 
 [![Finding the red ball, coming back and dancing](../media/language/find.gif)](../media/language/find.mp4)
 
-**[Watch the video](../media/language/find.mp4)** · [All guides](../README.md#guides)
+**[Try it in your browser](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html#find)** · **[Watch the video](../media/language/find.mp4)** · [All guides](../README.md#guides)
 
 ## Results
 
@@ -14,7 +14,7 @@ The robot turns that sentence into steps, explores a house it has never seen, dr
 |---|---|
 | **Find a named object**, 40 new houses | Found in 40 of 40, typically in 23 seconds. No falls |
 | Where it puts objects on its map | 6 cm off, typically |
-| Things on its maps that weren't there | 11 of 163 |
+| Things on its maps that weren't there | 12 of 166 |
 | **Recognise objects**, 800 new pictures | 84% average precision. The colour is right 94% of the time |
 | **Understand a sentence**, 40 sentences it wasn't tuned on | Language model 32 of 40, simple keyword rules 23 of 40 |
 | **Carry out a whole order**, such as "spin, then look for the red cone and return" | 12 of 12, in new houses |
@@ -59,6 +59,20 @@ Each sighting is placed on the map and merged with earlier ones nearby. After fo
 ### Searching
 
 It goes to the edge of the map first. When the map is complete, it goes to floor the camera hasn't looked at yet. If nothing turns up, it takes one more round and looks from closer by.
+
+## In the browser
+
+[The live version](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html#find) runs entirely on your own computer or phone, with nothing to install. It has the same physics, the same walking brain, the same way of mapping, and **the same trained detector**, which looks at real pictures from the robot's head camera five times a second.
+
+| 40 new houses, a random thing each time | |
+|---|---|
+| Really stood in front of the right thing | 39 |
+| Mistook something else for it | 1 |
+| Found its way back | 40 |
+
+Two things differ from the Python version. The browser understands orders by keywords, because the language model is a 2 GB download. And it measures distances with the laser instead of a depth camera.
+
+The code: [`house.js`](../docs/house.js) for the house, the orders and the search, and [`eyes.js`](../docs/eyes.js) for the detector.
 
 ## 3D laser mapping
 

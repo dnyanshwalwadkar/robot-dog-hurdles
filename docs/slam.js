@@ -73,6 +73,9 @@ export class Slam {
       }
       if (this.mode === 'go') { const [q] = this.nearest(...goal); this.target = goal; this.path = [...this.route(q), goal]; }
     }
+    return this.follow();
+  }
+  follow() {                                                               // walk along the planned path
     const [x, y, t] = this.pose, A = this.path; if (!A.length) return [0, 0, .5];
     let i = 0, d = 1e9; A.forEach((p, k) => { const e = Math.hypot(p[0] - x, p[1] - y); if (e < d) { d = e; i = k; } }); const start = i, room = Math.min(.36, this.space[this.cell(x, y)] - .02);   // aim up to 60 cm ahead, but never cut a corner
     while (i < A.length - 1 && Math.hypot(A[i + 1][0] - x, A[i + 1][1] - y) < .6 && (i < start + 2 || this.clear(x, y, ...A[i + 1], room))) i++;

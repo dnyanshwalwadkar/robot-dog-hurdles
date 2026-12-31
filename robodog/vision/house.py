@@ -60,7 +60,7 @@ class HouseMap(S.Slam):
             G = np.argwhere(L == g)
             if len(G) < 25: continue
             c = G[np.argmin(np.hypot(*(G - G.mean(0)).T))]; M = np.argwhere(np.isfinite(self.cost)); d = np.hypot(*(M - c).T) * S.P; k = (d < 1.4) & (self.space[tuple(M.T)] >= S.TIGHT); M = M[k]
-            for m in M[np.argsort(self.cost[tuple(M.T)])][:40]:
+            for m in M[np.argsort(self.cost[tuple(M.T)])]:
                 if self.clear(self.mid(m), self.mid(c), 0):
                     if self.cost[tuple(m)] < best: best, to = self.cost[tuple(m)], (self.mid(m), self.mid(c))
                     break

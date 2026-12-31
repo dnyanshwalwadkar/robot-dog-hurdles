@@ -1,5 +1,6 @@
 // The robot dog lab: every brain, course and test, with real MuJoCo physics. No drawing here, so it also runs in Node.
 import { Slam, RAYS as BEAMS, RANGE } from './slam.js';
+import { Errands, house } from './house.js';
 const HOME = [0, .9, -1.8, 0, .9, -1.8, 0, .9, -1.8, 0, .9, -1.8], SCALE = [.2, .45, .45], REACH = [3, 1.5, 1.5];
 export const DT = .02, LANE = .75, PLATFORM = .6;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), PI = Math.PI;
@@ -82,6 +83,7 @@ export function heightAt(boxes, x, y) { let h = 0; for (const b of boxes) if (b.
 const cm = v => `${Math.round(v * 100)} cm`, pc = v => `${Math.round(v * 100)}%`;
 export const SCENES = {
   drive:   { name: 'Drive it', short: 'Drive', group: 'Play', own: 'steer', brains: ['steer', 'real'], secs: 10, test: 'follow random orders for 10 seconds without falling' },
+  find:    { name: 'Find the red ball', short: 'Find it', group: 'Play', own: 'steer', brains: ['steer', 'real'], secs: 1e9, dial: { name: 'House', min: 2, max: 3, top: 3, step: 1, at: 3, show: v => `${2 * v} rooms` } },
   build:   { name: 'Build a course', group: 'Play', own: 'onebrain', brains: ['onebrain', 'walk', 'jump'], secs: 60 },
   mixed:   { name: 'Mixed course', short: 'Mixed course', group: 'Play', own: 'onebrain', brains: ['onebrain', 'jump', 'walk'], secs: 30, make: medley, dial: { name: 'Difficulty', min: .1, max: 1, top: 1.3, step: .05, at: .75, show: pc } },
   findway: { name: 'Solve a maze', short: 'Maze', group: 'Play', own: 'steer', brains: ['steer', 'real'], secs: 90, dial: { name: 'Maze size', min: 2, max: 6, top: 7, step: 1, at: 5, show: v => `${v} × ${v - 1} rooms` }, test: 'reach the target inside the maze' },
@@ -118,12 +120,13 @@ export class Lab {
   // set: {scene, brain, dial, ground, pieces, world}
   start(set, seed) {
     const S = SCENES[set.scene], r = this.r = rng(seed), W = this.world = { ...WORLD, ...set.world }, o = [], d = S.dial ? set.dial ?? S.dial.at : 0; this.set = set; this.S = S; this.d = d;
-    this.goal = null; this.slam = null; let finish = 1e9;
+    this.goal = null; this.slam = null; this.errands = null; this.things = []; let finish = 1e9;
     if (set.scene === 'build') { let x = r.u(1.2, 1.5); for (const p of set.pieces || []) x = PIECES[p.k](r, x, p.h, o); finish = (set.pieces || []).length ? x - .3 : 4; }
     else if (set.scene === 'slam') {                                       // the same mazes, with a small closed room to start in
       this.goal = maze(r, d, o); o.push(box(.1, ROOM / 2, .8 + WALL, WALL, .45, 'pillar'), box(.1, -ROOM / 2, .8 + WALL, WALL, .45, 'pillar'), box(-.7, 0, WALL, ROOM / 2 + WALL, .45, 'pillar')); this.trail = [[0, 0]];
       this.slam = new Slam(set.memory?.map); this.drift = [r.u(-.06, .06), r.u(-.06, .06), r.u(-.01, .01)];   // this run's odometry errors: speed 6% off, turning 0.01 rad/s off
     }
+    else if (set.scene === 'find') { this.things = house(r, d, o); this.slam = new Slam(); this.drift = [r.u(-.06, .06), r.u(-.06, .06), r.u(-.01, .01)]; this.trail = [[0, 0]]; this.errands = new Errands(this); }
     else if (set.scene === 'findway' || set.scene === 'field') { this.goal = (set.scene === 'field' ? field : maze)(r, d, o); this.crumbs = new Crumbs(); this.trail = [[0, 0]]; }
     else if (set.scene === 'ice') { o.push(box(4.2, 0, 3.4, LANE, .004, 'ice')); finish = 7; }
     else if (S.make) finish = S.make(r, d, o, set);
@@ -148,7 +151,7 @@ export class Lab {
     this.mj.mj_forward(m, D);
     this.act = new Float64Array(12); this.queue = [new Float64Array(12), new Float64Array(12), new Float64Array(12)]; this.bias = NOISE.map(s => s * W.noise * r.n() * .7);
     this.clock0 = set.scene === 'flip' ? 0 : r.u(0, .5); this.clock = 0; this.time = 0; this.turn = 0; this.steady = 0; this.next = 0; this.mapped = null; this.want = null; this.state = 'running'; this.why = ''; this.air = this.bestAir = 0; this.topSpeed = 0; this.h = new Float64Array(192); this.n = 0; this.last = [0, 0, 0];
-    this.now = [0, 0, 0]; this.command = [0, 0, 0]; this.trick = { flip: 'flip', stand: 'stand', spin: 'spin', dance: 'dance', getup: 'getup' }[set.scene] || null;
+    this.tipped = null; this.now = [0, 0, 0]; this.command = [0, 0, 0]; this.trick = { flip: 'flip', stand: 'stand', spin: 'spin', dance: 'dance', getup: 'getup' }[set.scene] || null;
     this.brain = set.brain || S.own; this.pose(); if (this.slam) this.origin = set.memory?.origin || [q[0], q[1], this.yaw];
   }
   pose() { const q = this.data.qpos, [w, x, y, z] = [q[3], q[4], q[5], q[6]]; this.R = [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), 2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x), 2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]; this.up = this.R[8]; this.yaw = Math.atan2(this.R[3], this.R[0]); }
@@ -183,9 +186,12 @@ export class Lab {
   toMap([x, y]) { const [a, b, t] = this.origin, c = Math.cos(t), s = Math.sin(t); return [c * (x - a) + s * (y - b), -s * (x - a) + c * (y - b)]; }
   error(p) { const q = this.toMap(this.data.qpos); return Math.hypot(p[0] - q[0], p[1] - q[1]); }   // how far a position on the map is from the truth, in metres. For showing and testing only
   mapping() {
-    const S = this.slam, v = this.speed(), n = () => .05 * this.r.n(); S.odometry(v[0] * (1 + this.drift[0]) + n(), v[1] * (1 + this.drift[1]) + n(), v[2] + this.drift[2] + n(), DT);
+    const S = this.slam, E = this.errands, v = this.speed(), n = () => .05 * this.r.n(), lying = this.up < .8;
+    if (E && lying) { this.tipped ??= this.yaw; if (this.n % 10 === 0) E.upright(); return; }                  // on its back or on two legs: the laser points anywhere, so it stops mapping
+    if (this.tipped != null) { S.pose[2] += Math.atan2(Math.sin(this.yaw - this.tipped), Math.cos(this.yaw - this.tipped)); this.tipped = null; S.first = S.known = true; }   // up again: the gyro kept the heading, the next scan finds the place
+    S.odometry(v[0] * (1 + this.drift[0]) + n(), v[1] * (1 + this.drift[1]) + n(), v[2] + this.drift[2] + n(), DT);
     if (this.want) { const k = [.05, .03, .1]; for (let i = 0; i < 3; i++) this.now[i] += clamp(this.want[i] - this.now[i], -k[i], k[i]); }
-    if (this.n % 10) return; S.scan(this.beams()); this.want = S.decide(this.toMap(this.goal)); if (S.mode === 'go' && this.mapped == null) this.mapped = this.time;
+    if (this.n % 10) return; S.scan(this.beams()); this.want = E ? E.tick(this.hits) : S.decide(this.toMap(this.goal)); if (S.mode === 'go' && this.mapped == null) this.mapped = this.time;
     const q = this.data.qpos, old = this.trail[this.trail.length - 1]; if (Math.hypot(q[0] - old[0], q[1] - old[1]) > .25) this.trail.push([q[0], q[1]]);
   }
   look() {                                                                 // the navigator's laser scanner: 24 directions, 3 m
@@ -205,7 +211,7 @@ export class Lab {
     const brain = t ? { flip: 'backflip', getup: 'getup' }[t] || 'tricks' : this.brain, hz = brain === 'tricks' ? 1 : brain === 'run' ? 3 : 2;
     if (sc === 'drive') { if (this.auto && this.n % 100 === 0) this.command = this.r() < .15 ? [0, 0, 0] : [this.r.u(-.6, 1), this.r.u(-.4, .4), this.r.u(-1.2, 1.2)]; const k = [.05, .03, .08]; for (let i = 0; i < 3; i++) this.now[i] += clamp(this.command[i] - this.now[i], -k[i], k[i]); }
     if (this.slam) this.mapping(); else if (this.goal && this.n % 10 === 0) this.navigate();
-    const flat = sc === 'drive' || !!this.goal, o = this.senses(!['steer', 'real', 'tricks', 'getup', 'backflip'].includes(brain), flat ? [] : this.boxes, hz); let a;
+    const flat = sc === 'drive' || !!this.slam || !!this.goal, o = this.senses(!['steer', 'real', 'tricks', 'getup', 'backflip'].includes(brain), flat ? [] : this.boxes, hz); let a;
     if (brain === 'camera') { if (this.n % 5 === 0) this.photo();[a, this.h] = thinkCamera(this.brains.camera, o.slice(0, 49), this.pic, this.h); } else a = think(this.brains[brain], brain === 'walk' || brain === 'jump' ? o : o.concat(this.extras(brain)));
     a = Float64Array.from(a, (v, i) => clamp(v, -5, 5) * (brain === 'getup' ? REACH[i % 3] : 1)); this.queue = [a, this.queue[0], this.queue[1]]; this.act = this.queue[W.delay];
     const u = D.ctrl; for (let i = 0; i < 12; i++) u[i] = HOME[i] + SCALE[i % 3] * this.act[i];
@@ -219,6 +225,7 @@ export class Lab {
     const end = (st, why) => { this.state = st; this.why = why; };
     if (!Number.isFinite(q[0])) return end('fell', 'Physics error');
     if (sc === 'drive') { if (this.auto) { if (up < .4 || belly) end('fell', 'Fell'); else if (this.time > this.S.secs) end('finished', 'Followed every order'); return; } return this.play(); }
+    if (sc === 'find') return this.play();
     if (sc === 'getup') { if (this.time >= this.S.secs) this.steady > 25 ? end('finished', 'Standing') : end('fell', 'Still down'); return; }
     if (sc === 'flip') { if (this.time > 2.2 && this.turn > 5.2 && up > .9 && z > .18) end('finished', 'Landed it'); else if (belly || this.time > this.S.secs) end('fell', 'Missed the landing'); return; }
     if (sc === 'stand') { if (belly || up < -.5) return end('fell', 'Fell over'); } else if (up < (['boxes', 'walls', 'mixed', 'build'].includes(sc) ? .3 : .4) || belly) return end('fell', belly && sc === 'crawl' ? 'Touched a bar or fell' : 'Fell');
@@ -243,4 +250,4 @@ export class Lab {
 
 // one hidden run, as fast as the computer allows. Same rules as the Python tests, random shoves included.
 export function test(lab, set, seed) { lab.auto = true; lab.start({ ...set, world: { shoves: true, ...set.world } }, seed); while (lab.state === 'running') lab.step(); return { state: lab.state, why: lab.why, time: lab.time, air: lab.bestAir, top: lab.topSpeed }; }
-export const needs = set => { const b = new Set([set.brain || SCENES[set.scene].own]); if (set.scene === 'findway' || set.scene === 'field') b.add('navigator'); if (set.scene === 'drive') ['tricks', 'backflip', 'getup'].forEach(x => b.add(x)); return [...b]; };
+export const needs = set => { const b = new Set([set.brain || SCENES[set.scene].own]); if (set.scene === 'findway' || set.scene === 'field') b.add('navigator'); if (set.scene === 'drive' || set.scene === 'find') ['tricks', 'backflip', 'getup'].forEach(x => b.add(x)); return [...b]; };
