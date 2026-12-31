@@ -1,0 +1,78 @@
+{
+ "learned": {
+  "pace": {
+   "stayed_up": 100,
+   "joint_error_degrees": 5.2,
+   "foot_error_cm": 3.8,
+   "speed": 0.93,
+   "dog_speed": 0.93,
+   "turning": -0.09,
+   "dog_turning": 0.0
+  },
+  "trot": {
+   "stayed_up": 100,
+   "joint_error_degrees": 4.1,
+   "foot_error_cm": 3.2,
+   "speed": 1.5,
+   "dog_speed": 1.5,
+   "turning": -0.11,
+   "dog_turning": 0.0
+  },
+  "spin": {
+   "stayed_up": 100,
+   "joint_error_degrees": 6.1,
+   "foot_error_cm": 4.9,
+   "speed": 0.13,
+   "dog_speed": 0.17,
+   "turning": 1.57,
+   "dog_turning": 2.34
+  },
+  "backwards": {
+   "stayed_up": 100,
+   "joint_error_degrees": 7.2,
+   "foot_error_cm": 5.4,
+   "speed": 1.35,
+   "dog_speed": 1.5,
+   "turning": 0.22,
+   "dog_turning": 0.0
+  }
+ },
+ "playback": {
+  "pace": {
+   "stayed_up": 0,
+   "joint_error_degrees": 9.7,
+   "foot_error_cm": 13.6,
+   "speed": 0.55,
+   "dog_speed": 0.93,
+   "turning": -0.1,
+   "dog_turning": 0.0
+  },
+  "trot": {
+   "stayed_up": 0,
+   "joint_error_degrees": 10.0,
+   "foot_error_cm": 14.7,
+   "speed": 0.87,
+   "dog_speed": 1.5,
+   "turning": -0.62,
+   "dog_turning": 0.0
+  },
+  "spin": {
+   "stayed_up": 75,
+   "joint_error_degrees": 9.9,
+   "foot_error_cm": 11.6,
+   "speed": 0.23,
+   "dog_speed": 0.17,
+   "turning": 0.22,
+   "dog_turning": 2.34
+  },
+  "backwards": {
+   "stayed_up": 0,
+   "joint_error_degrees": 10.1,
+   "foot_error_cm": 12.3,
+   "speed": 0.91,
+   "dog_speed": 1.5,
+   "turning": 0.01,
+   "dog_turning": 0.0
+  }
+ }
+}

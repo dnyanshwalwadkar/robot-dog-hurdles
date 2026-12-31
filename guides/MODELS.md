@@ -23,6 +23,9 @@ Every trained brain is in this repository as an ordinary file. Cloning the proje
 | [`trained/skills/camera.pt`](../trained/skills/camera.pt) | Camera walker | Skill 11 | 192 pixels + 49 senses, GRU memory of 192 → 12 | 1.0 MB |
 | [`trained/vision/detector.pt`](../trained/vision/detector.pt) | Object detector | Part 6 | 224 × 160 picture → 9 convolution layers → boxes, 441,000 numbers | 1.8 MB |
 | [`trained/arm/laden.zip`](../trained/arm/laden.zip) | Legs under an arm | Part 8 | 105 → 256 → 128 → 12 | 1.6 MB |
+| [`trained/skills/sensors.pt`](../trained/skills/sensors.pt) | Walker with real senses only | Part 7 | 45 senses + 24 × 16 depth picture, GRU memory of 224 → 12 | 1.4 MB |
+| [`trained/robust/policy.zip`](../trained/robust/policy.zip) | Walker, practised with varied physics | Part 7 | 97 → 256 → 128 → 12 | 1.6 MB |
+| [`trained/skills/dog.zip`](../trained/skills/dog.zip) | Moves like a real dog | Part 9 | 105 → 256 → 128 → 12 | 1.6 MB |
 
 The walker, the jumper and nine of the Part 3 brains had extra practice against pushes in [Part 4](4_PUSHES.md). Their originals are in [`trained/before_push/`](../trained/before_push).
 

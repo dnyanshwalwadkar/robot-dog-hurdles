@@ -1,0 +1,56 @@
+{
+ "hurdles 50%": {
+  "sensors_only": 95,
+  "camera_covered": 98,
+  "part1_brain_same_senses": 0,
+  "speed_error": 0.056
+ },
+ "hurdles 75%": {
+  "sensors_only": 94,
+  "camera_covered": 52,
+  "part1_brain_same_senses": 0,
+  "speed_error": 0.06
+ },
+ "hurdles 100%": {
+  "sensors_only": 60,
+  "camera_covered": 0,
+  "part1_brain_same_senses": 0,
+  "speed_error": 0.068
+ },
+ "blocks 50%": {
+  "sensors_only": 99,
+  "camera_covered": 94,
+  "part1_brain_same_senses": 0,
+  "speed_error": 0.053
+ },
+ "blocks 75%": {
+  "sensors_only": 94,
+  "camera_covered": 93,
+  "part1_brain_same_senses": 0,
+  "speed_error": 0.061
+ },
+ "blocks 100%": {
+  "sensors_only": 85,
+  "camera_covered": 62,
+  "part1_brain_same_senses": 0,
+  "speed_error": 0.069
+ },
+ "stairs 50%": {
+  "sensors_only": 98,
+  "camera_covered": 71,
+  "part1_brain_same_senses": 0,
+  "speed_error": 0.059
+ },
+ "stairs 75%": {
+  "sensors_only": 96,
+  "camera_covered": 0,
+  "part1_brain_same_senses": 0,
+  "speed_error": 0.069
+ },
+ "stairs 100%": {
+  "sensors_only": 85,
+  "camera_covered": 0,
+  "part1_brain_same_senses": 0,
+  "speed_error": 0.078
+ }
+}

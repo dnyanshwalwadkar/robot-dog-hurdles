@@ -1,0 +1,32 @@
+{
+ "Walking, flat ground": {
+  "mujoco": 100.0,
+  "drake": 100.0,
+  "drake, real motors": 100.0
+ },
+ "Hurdles, 12 cm": {
+  "mujoco": 100.0,
+  "drake": 76.66666666666667,
+  "drake, real motors": 63.33333333333333
+ },
+ "Hurdles, 16 cm": {
+  "mujoco": 99.0,
+  "drake": 70.0,
+  "drake, real motors": 53.333333333333336
+ },
+ "Uneven blocks, 14 cm": {
+  "mujoco": 95.0,
+  "drake": 76.66666666666667,
+  "drake, real motors": 83.33333333333334
+ },
+ "Stairs, 10 cm": {
+  "mujoco": 100.0,
+  "drake": 70.0,
+  "drake, real motors": 70.0
+ },
+ "Stairs, 13 cm": {
+  "mujoco": 100.0,
+  "drake": 50.0,
+  "drake, real motors": 43.333333333333336
+ }
+}
