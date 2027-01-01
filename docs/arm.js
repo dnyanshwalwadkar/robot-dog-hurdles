@@ -40,7 +40,8 @@ export const STEPS = {
 };
 
 export class Arm {
-  constructor(lab, kind, place) {
+  // sight: a trained network does the picking up, from camera pictures. error: how wrongly it knows where the cube is, in metres
+  constructor(lab, kind, place, sight = false, error = 0.006) {
     const { mj, model: m, data: d, r } = lab,
       id = (t, n) => mj.mj_name2id(m, t, n),
       J = JOINTS.map((n) => id(3, n));
@@ -59,6 +60,10 @@ export class Arm {
       lifted: false,
       result: null,
       at: 0,
+      sight,
+      error,
+      plans: [],
+      held: 0,
     });
     this.qa = J.map((j) => m.jnt_qposadr[j]);
     this.lo = J.map((j) => m.jnt_range[2 * j]);
@@ -115,8 +120,8 @@ export class Arm {
     this.w.delete();
   }
   look() {
-    this.blur = [0.006 * this.r.n(), 0.006 * this.r.n(), 0.003 * this.r.n()];
-  } // where it thinks the cube is, up to about 1 cm wrong
+    this.blur = [this.error * this.r.n(), this.error * this.r.n(), 0.5 * this.error * this.r.n()];
+  } // where it thinks the cube is
   xyz(a, i) {
     return [a[3 * i], a[3 * i + 1], a[3 * i + 2]];
   }
@@ -226,7 +231,8 @@ export class Arm {
       const u = [see[0] - p[0], see[1] - p[1]],
         k = 0.5 / len(u);
       if (this.face(see[0] - k * u[0], see[1] - k * u[1], Math.atan2(u[1], u[0]))) this.go(1);
-    } else if (this.stage === 1) {
+    } else if (this.stage === 1 && this.sight) this.bySight(n, c[2]);
+    else if (this.stage === 1) {
       this.at = 1;
       this.order(0, 0, 0);
       const e = this.reach([see[0], see[1], see[2] + 0.11]);
@@ -286,6 +292,57 @@ export class Arm {
           Math.max(Math.abs(c[0] - box[0]), Math.abs(c[1] - box[1])) < 0.125 && c[2] < 0.2
             ? 'In the box'
             : 'Missed the box';
+    }
+  }
+  // ---------- picking up by sight: see docs/hand.js for the network ----------
+  get moment() {
+    return this.stage === 1 && this.sight ? Math.floor((this.since - 1) / 5) : -1; // ten a second
+  }
+  feels() {
+    const q = this.d.qpos,
+      [w, x, y, z] = [q[3], q[4], q[5], q[6]],
+      fingers = FINGERS.map(
+        (n) => 20 * q[this.m.jnt_qposadr[this.lab.mj.mj_name2id(this.m, 3, n)]],
+      );
+    return [...this.qa.map((a) => q[a]), ...fingers, 2 * (x * z - w * y), 2 * (y * z + w * x)];
+  }
+  // a plan for the next 2 seconds, made from the pictures of moment k of this try
+  planned(k, plan, tries) {
+    if (this.stage === 1 && tries === this.tries) this.plans.push({ k, plan });
+  }
+  bySight(n, height) {
+    this.order(0, 0, 0);
+    if (n === 1) {
+      this.plans = [];
+      this.held = 0;
+      this.from = this.to = [...this.goal];
+    }
+    const k = this.moment,
+      part = (n - 1) % 5;
+    if (!part) {
+      // blend all plans that cover this moment, the oldest counting most
+      this.plans = this.plans.filter((p) => k - p.k < p.plan.length);
+      this.from = [...this.goal];
+      if (this.plans.length) {
+        const w = this.plans.map((_, i) => Math.exp(-0.05 * i)),
+          all = w.reduce((a, b) => a + b),
+          mix = [0, 1, 2, 3, 4, 5].map(
+            (j) => this.plans.reduce((t, p, i) => t + w[i] * p.plan[k - p.k][j], 0) / all,
+          );
+        this.to = mix.slice(0, 5).map((v, i) => clip(v, this.lo[i], this.hi[i]));
+        this.open = mix[5] > 0.5 ? OPEN : 0;
+      }
+    }
+    this.goal = this.from.map((v, i) => v + ((this.to[i] - v) * (part + 1)) / 5);
+    this.at = height > 0.06 ? 3 : this.open ? 1 : 2;
+    this.held = height > 0.2 ? this.held + 1 : 0;
+    if (this.held > 25) {
+      this.lifted = true;
+      this.go(5);
+    } else if (n > 500) {
+      this.tries++;
+      this.look();
+      this.go(0);
     }
   }
   door() {

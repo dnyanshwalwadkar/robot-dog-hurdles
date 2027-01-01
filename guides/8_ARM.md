@@ -62,7 +62,16 @@ ACT also has a part that describes the *style* of each demonstration. Here it le
 
 **[Pick up a cube](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html#pick)** · **[Open a door](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html#door)**
 
-The same physics, the same legs brain and the same arm maths, on a computer or a phone. Click the grass to move the cube or the box, push the robot while it works, or give it the old legs and watch what happens. In 100 runs of each it dropped every cube in the box and got through every door (`node tests/browser_arm.mjs 100`).
+The same physics and the same trained networks, on a computer or a phone. Under **Pick up**, switch between the arm that looks for itself and the one that is told the place, and choose how wrong the map is. The two small camera pictures are shown while it works. Click the grass to move the cube or the box, push the robot, or give it the old legs and watch what happens.
+
+| Tested in Chrome and Node | |
+|---|---|
+| By sight, whole job, map within 6 cm | 50 of 50, 38 at the first try |
+| Told the place, map within 6 cm | 33 of 50, 7 at the first try |
+| Told the place within 1 cm | 100 of 100 |
+| The door | 100 of 100 |
+
+The network runs in plain JavaScript ([`docs/hand.js`](../docs/hand.js)) and gives the same plans as PyTorch to within 0.0005. Its pictures are drawn by the page, in the style of the simulator it learned in ([`docs/see.js`](../docs/see.js)).
 
 ## How it works
 

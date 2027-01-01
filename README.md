@@ -10,7 +10,7 @@
 
 A simulated [Unitree Go2](https://www.unitree.com/go2) robot dog that learned to walk, jump, take hard pushes, and find its way. Built with [MuJoCo](https://mujoco.org) and [PyTorch](https://pytorch.org), and trained on a 2-core CPU with no GPU.
 
-### ▶ [Tell it what to find, live in your browser](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html#find) · [Watch its arm pick up a cube](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html#pick) · [Open a door](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html#door) · [Drive it](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html) · [See inside its brain](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/learn.html)
+### ▶ [Tell it what to find, live in your browser](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html#find) · [Watch its arm pick up a cube by sight](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html#pick) · [Open a door](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html#door) · [Drive it](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/play.html) · [See inside its brain](https://dnyanshwalwadkar.github.io/robot-dog-hurdles/learn.html)
 
 Nothing to install. Real physics and every trained brain, on a computer or a phone.
 

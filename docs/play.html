@@ -222,6 +222,12 @@
         padding: 0 4px;
         display: block;
       }
+      body.see #look {
+        top: 16px;
+      }
+      body.see #look canvas {
+        aspect-ratio: 448/220;
+      }
       body.find #head h1 {
         text-shadow:
           0 0 12px #fff,
@@ -237,9 +243,11 @@
         max-width: min(560px, 100%);
       }
       @media (max-width: 900px) {
-        body.find #head {
+        body.find #head,
+        body.see #head {
           right: 142px;
         }
+        body.see #head h1,
         body.find #head h1 {
           font-size: 26px;
         }
@@ -783,6 +791,7 @@
               HO = await import('./house.js'),
               EY = await import('./eyes.js'),
               AR = await import('./arm.js'),
+              { Cameras } = await import('./see.js'),
               { default: load } = await import('./mujoco.js'),
               { default: mesh } = await import('./dog-mesh.js'),
               { SCENES, BRAINS, WORLD, WORST } = L;
@@ -791,19 +800,20 @@
               if (!r.ok) throw Error(u + ' ' + r.status);
               return r[t]();
             };
-            const [wasm, xml, xml2, xarm, xdoor, parts, hist] = await Promise.all([
+            const [wasm, xml, xml2, xarm, xdoor, xsee, parts, hist] = await Promise.all([
               get('mujoco.wasm', 'arrayBuffer'),
               get('robot.xml', 'text'),
               get('robot-load.xml', 'text'),
               get('robot-arm.xml', 'text'),
               get('robot-door.xml', 'text'),
+              get('robot-see.xml', 'text'),
               get('dog.json', 'json'),
               get('training.json', 'json'),
             ]);
             const bin = Uint8Array.from(atob(mesh), (c) => c.charCodeAt(0)).buffer,
               mj = await load({ wasmBinary: new Uint8Array(wasm) }),
               brains = {},
-              xa = { arm: xarm, door: xdoor },
+              xa = { arm: xarm, door: xdoor, see: xsee },
               lab = new L.Lab(mj, xml, xml2, brains, xa),
               bench = new L.Lab(mj, xml, xml2, brains, xa);
             const fetchBrains = async (set) => {
@@ -1056,7 +1066,10 @@
               bodies[14].visible = bodies[15].visible = !!S.load;
               $('eye').hidden = lab.brain !== 'camera';
               $('map').hidden = !lab.slam;
-              $('look').hidden = !lab.errands;
+              $('look').hidden = !lab.errands && !lab.arm?.sight;
+              $('lookc').height = lab.arm ? 220 : 320;
+              document.body.classList.toggle('see', !!lab.arm?.sight);
+              openHand();
               document.body.classList.toggle('find', !!lab.errands);
               $('new').textContent = lab.errands
                 ? 'New house'
@@ -1110,6 +1123,66 @@
                 G.get(b).add(e);
               }
             }
+
+            // ---------- picking up by sight: two small pictures go to the network, a plan comes back ----------
+            let handEyes = null,
+              handWorker = null,
+              handBusy = false,
+              handId = 0,
+              handAsked = -1;
+            function openHand() {
+              handEyes?.close();
+              handEyes = null;
+              handId++;
+              handBusy = false;
+              handAsked = -1;
+              if (!lab.arm?.sight) return;
+              handEyes = new Cameras(mj, lab.model);
+              lk.fillStyle = '#dfe7ea';
+              lk.fillRect(0, 0, 448, 320);
+              $('lookt').textContent = 'What the chest and the hand see';
+              if (handWorker) return;
+              handWorker = new Worker('./hand.js', { type: 'module' });
+              handWorker.onerror = (e) => {
+                console.error('hand', e.message);
+                set.sight = false;
+                ctlUI();
+                go(false);
+                say(
+                  'The network could not start in this browser. The arm is told the place instead',
+                );
+              };
+              handWorker.onmessage = ({ data: d }) => {
+                if (d.ready || d.id !== handId) return;
+                handBusy = false;
+                lab.arm?.planned(d.k, d.plan, d.tries);
+                window.__handMs = d.ms;
+              };
+            }
+            function lookHand() {
+              const A = lab.arm,
+                k = A.moment,
+                watching = now0++ % 6 === 0;
+              if (!handEyes || (k < 0 && !watching) || (k >= 0 && (handBusy || k === handAsked)))
+                return;
+              const pics = handEyes.look(lab.data);
+              pics.forEach((p, i) => {
+                hg.putImageData(new ImageData(p.slice(), 96, 96), 0, 0);
+                lk.imageSmoothingEnabled = false;
+                lk.drawImage(hc, i * 228, 0, 220, 220);
+              });
+              if (k < 0) return;
+              handBusy = true;
+              handAsked = k;
+              const pictures = pics.map((p) => p.buffer);
+              handWorker.postMessage(
+                { id: handId, k, tries: A.tries, state: A.feels(), pictures },
+                pictures,
+              );
+            }
+            let now0 = 0;
+            const hc = el('canvas', { width: 96, height: 96 }),
+              hg = hc.getContext('2d');
 
             // ---------- a house with things in it, and the robot's own eyes ----------
             const tile = el('canvas', { width: 128, height: 128 }),
@@ -1310,6 +1383,8 @@
             const set = {
                 scene: 'drive',
                 brain: 'steer',
+                sight: true,
+                error: 0.06,
                 dial: undefined,
                 ground: 'hurdles',
                 pieces: store.get('pieces', [
@@ -1539,7 +1614,7 @@
               stand: '',
               spin: '',
               dance: '',
-              pick: 'Click or tap the grass to put the cube there. The legs are a trained brain. The arm works out its joint angles 50 times a second, so the hand stays steady while the body sways. Then try the Steering brain: it never practised with an arm on its back.',
+              pick: 'By sight, a network trained on 626 demonstrations moves the arm. It gets the two small camera pictures and is never told where the cube is. Switch to Told the place to see the older arm, which trusts its map and misses when the map is a few centimetres off. Click the grass to move the cube.',
               door: 'The door is locked until the handle is pressed down. The robot starts somewhere new each time. Push it while it works and see if it recovers.',
               carry: 'The box is loose in a shallow tray, and the robot is not told its weight.',
             };
@@ -1680,9 +1755,34 @@
                 todo(true);
               }
               if (S.arm) {
-                h.append(el('ol', { id: 'jobs' }));
+                const steps = el('ol', { id: 'jobs' });
                 if (set.scene === 'pick')
                   h.append(
+                    seg(
+                      'How the arm finds the cube',
+                      [
+                        ['sight', 'By sight'],
+                        ['told', 'Told the place'],
+                      ],
+                      set.sight ? 'sight' : 'told',
+                      (v) => {
+                        set.sight = v === 'sight';
+                        go(false);
+                      },
+                    ),
+                    seg(
+                      'How well it knows the place',
+                      [
+                        ['0.006', 'Within 1 cm'],
+                        ['0.03', '3 cm'],
+                        ['0.06', '6 cm'],
+                      ],
+                      String(set.error),
+                      (v) => {
+                        set.error = +v;
+                        go(false);
+                      },
+                    ),
                     seg(
                       'A click on the grass moves',
                       [
@@ -1693,6 +1793,7 @@
                       (v) => (moveWhat = v),
                     ),
                   );
+                h.append(steps);
                 jobsWas = '';
               }
               if (set.scene === 'build') {
@@ -2163,7 +2264,7 @@
                 return;
               }
               $('tdesc').textContent =
-                `A run counts if the robot can ${S.test || 'reach the finish line without falling'}. Every run is new, with random shoves, and uses the settings under World.`;
+                `A run counts if the robot can ${S.test || 'reach the finish line without falling'}. Every run is new, with random shoves, and uses the settings under World.${S.arm === 'arm' ? ' These quick hidden runs use the arm that is told the place, because pictures take too long.' : ''}`;
               $('t2').hidden = S.brains.length < 2;
               $('t3').hidden = !S.dial;
               $('sweep').replaceChildren();
@@ -2353,7 +2454,7 @@
                   el('p', {
                     className: 'dim',
                     textContent:
-                      'The arm itself is not learned. It uses inverse kinematics. It is told where the cube, the box and the handle are, to within about 1 cm.',
+                      'By sight, the arm is learned too: a 2.2 million number network copied 626 demonstrations (ACT, Action Chunking with Transformers). Ten times a second it looks at both pictures and plans the next 2 seconds. Told the place, the arm uses inverse kinematics instead, with no learning.',
                   }),
                 );
               if (lab.goal !== undefined && ['findway', 'field'].includes(set.scene))
@@ -2805,6 +2906,7 @@
                 if (x.getAttribute('aria-pressed') !== v) x.setAttribute('aria-pressed', v);
               });
               if (lab.arm) jobs();
+              if (lab.arm?.sight) lookHand();
               if (lab.errands) {
                 takePicture();
                 const t = lab.errands.said;

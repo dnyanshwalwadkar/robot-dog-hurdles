@@ -778,7 +778,13 @@ export class Lab {
         return `<geom ${f} size="${b.hx} ${b.hy} ${b.h / 2 + 0.05}" pos="${b.x} ${b.y} ${b.h / 2 - 0.05}"/>`;
       })
       .join('');
-    const xml = (S.arm ? this.xmlArm[S.arm] : S.load ? this.xmlLoad : this.xml)
+    const xml = (
+      S.arm
+        ? this.xmlArm[S.arm === 'arm' && set.sight ? 'see' : S.arm]
+        : S.load
+          ? this.xmlLoad
+          : this.xml
+    )
       .replace('<option ', `<option gravity="0 0 ${-W.gravity}" `)
       .replace('</worldbody>', g + '</worldbody>');
     const m = (this.model = this.mj.MjModel.from_xml_string(xml)),
@@ -830,7 +836,8 @@ export class Lab {
     for (let i = 0; i < 12; i++) q[7 + i] = HOME[i] + r.u(-j, j);
     if (S.load) [-0.01, y, z0 + 0.145, ...quat].forEach((v, i) => (q[19 + i] = v));
     this.mj.mj_forward(m, D);
-    if (S.arm) this.arm = new Arm(this, set.scene, set.place);
+    if (S.arm)
+      this.arm = new Arm(this, set.scene, set.place, S.arm === 'arm' && set.sight, set.error);
     this.act = new Float64Array(12);
     this.queue = [new Float64Array(12), new Float64Array(12), new Float64Array(12)];
     this.bias = NOISE.map((s) => s * W.noise * r.n() * 0.7);
@@ -1245,7 +1252,7 @@ export class Lab {
 // one hidden run, as fast as the computer allows. Same rules as the Python tests, random shoves included.
 export function test(lab, set, seed) {
   lab.auto = true;
-  lab.start({ ...set, world: { shoves: true, ...set.world } }, seed);
+  lab.start({ ...set, sight: false, world: { shoves: true, ...set.world } }, seed);
   while (lab.state === 'running') lab.step();
   return { state: lab.state, why: lab.why, time: lab.time, air: lab.bestAir, top: lab.topSpeed };
 }
