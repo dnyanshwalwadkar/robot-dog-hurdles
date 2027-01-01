@@ -2,7 +2,8 @@
 
 ros2 launch robodog_ros robodog.launch.py                       then set goals with "2D Goal Pose"
 in RViz
-ros2 launch robodog_ros robodog.launch.py explore:=true rviz:=false"""
+ros2 launch robodog_ros robodog.launch.py explore:=true rviz:=false
+ros2 launch robodog_ros robodog.launch.py brain:=cpp        the walking brain in its own C++ node"""
 
 import os
 
@@ -12,7 +13,9 @@ from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration as C
+from launch.substitutions import PythonExpression
 from launch_ros.actions import Node
+from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
@@ -23,7 +26,13 @@ def generate_launch_description():
         [
             DeclareLaunchArgument(k, default_value=v)
             for k, v in dict(
-                maze="4", seed="1", speed="1.0", camera="false", rviz="true", explore="false"
+                maze="4",
+                seed="1",
+                speed="1.0",
+                camera="false",
+                rviz="true",
+                explore="false",
+                brain="python",
             ).items()
         ]
         + [
@@ -37,8 +46,19 @@ def generate_launch_description():
                         "seed": C("seed"),
                         "speed": C("speed"),
                         "camera": C("camera"),
+                        "brain": C("brain"),
                     }
                 ],
+            ),
+            Node(
+                package="robodog_brain",
+                executable="brain",
+                output="screen",
+                parameters=[
+                    sim,
+                    {"weights": [FindPackageShare("robodog_brain"), "/weights/steer.bin"]},
+                ],
+                condition=IfCondition(PythonExpression(["'", C("brain"), "' == 'cpp'"])),
             ),
             Node(
                 package="robot_state_publisher",

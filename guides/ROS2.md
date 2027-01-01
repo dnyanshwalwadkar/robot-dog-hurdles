@@ -24,20 +24,47 @@ flowchart LR
 | `/camera/image`, `/camera/depth` | `sensor_msgs/Image` | The head camera, with `camera:=true` |
 | `/target` | `geometry_msgs/PoseStamped` | Where this maze's goal is |
 
+## The brain in C++
+
+Robots run their fast control loops in C++, so the walking brain also comes as a C++ node: [`ros2/robodog_brain`](../ros2/robodog_brain). It reads the robot's senses, runs the network and sends 12 joint targets, 50 times a second. The simulator then only plays the part of the robot.
+
+```bash
+ros2 launch robodog_ros robodog.launch.py explore:=true brain:=cpp
+```
+
+```mermaid
+flowchart LR
+  dog["dog node<br/>physics only"] -- "/joint_states, /imu, /body_state" --> brain["brain node<br/>C++, Eigen"]
+  nav["Nav2"] -- "/cmd_vel" --> brain
+  brain -- "/joint_targets" --> dog
+```
+
+| | |
+|---|---|
+| Same answers as Python | Largest difference 0.0000002 rad over 300 decisions of a real walk |
+| Time for one decision | 6 microseconds for the maths, about 0.1 ms with the ROS messages. The deadline is 20 ms |
+| Mazes explored and solved with it | 2 of 2 tried, 10 and 23 cm from the target |
+
+**What it guards against:** senses with different time stamps are never mixed, broken messages are ignored, the robot stands still when nobody has steered it for 0.6 seconds, and the motors get no more orders after a fall.
+
+**What a real robot still needs:** `/body_state` carries the exact speed and height of the body, which only a simulator knows. On a real robot, a state estimator has to work these out from the legs and the IMU.
+
+The network code ([`policy.cpp`](../ros2/robodog_brain/src/policy.cpp)) knows nothing about ROS and allocates no memory while the network runs. Its tests run on every change on GitHub, and so does a whole maze.
+
 ## Run it
 
 Tested with ROS 2 Jazzy, installed through [RoboStack](https://robostack.github.io):
 
 ```bash
-mkdir -p ~/ws/src && ln -s $PWD/ros2/robodog_ros ~/ws/src/ && export ROBODOG=$PWD
+mkdir -p ~/ws/src && ln -s $PWD/ros2/robodog_ros $PWD/ros2/robodog_brain ~/ws/src/ && export ROBODOG=$PWD
 pip install mujoco==4.2.0
-cd ~/ws && colcon build --packages-select robodog_ros && source install/setup.bash
+cd ~/ws && colcon build && source install/setup.bash
 
 ros2 launch robodog_ros robodog.launch.py                    # set goals with "2D Goal Pose" in RViz
 ros2 launch robodog_ros robodog.launch.py explore:=true      # explore the maze alone, then go to the target
 ```
 
-Options: `maze:=2..6`, `seed:=1`, `speed:=0.5` (slower clock for slow computers), `camera:=true`, `rviz:=false`.
+Options: `brain:=cpp`, `maze:=2..6`, `seed:=1`, `speed:=0.5` (slower clock for slow computers), `camera:=true`, `rviz:=false`.
 
 You can also drive it from the keyboard with `ros2 run teleop_twist_keyboard teleop_twist_keyboard`.
 
@@ -59,6 +86,6 @@ An earlier version managed 8 of 12. Two causes, both worth knowing about:
 
 ## Good to know
 
-- The node runs without PyTorch. The brain is plain matrix multiplications on [`trained/numpy/steer.npz`](../trained/numpy/steer.npz).
+- The nodes run without PyTorch. The brain is plain matrix multiplications on [`trained/numpy/steer.npz`](../trained/numpy/steer.npz).
 - The `explore` node has a watchdog. If the dog hasn't moved for 10 seconds, it cancels the goal and chooses again.
 - On a real robot you would replace the `dog` node with the maker's driver. The other nodes would stay the same, but the settings would need tuning again. We haven't tried it on a real one.

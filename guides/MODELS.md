@@ -22,6 +22,7 @@ Every trained brain is in this repository as an ordinary file. Cloning the proje
 | [`trained/skills/navigator.zip`](../trained/skills/navigator.zip) | Navigator | Skill 10, together with Steering | 105 → 128 → 128 → 3 | 0.6 MB |
 | [`trained/skills/camera.pt`](../trained/skills/camera.pt) | Camera walker | Skill 11 | 192 pixels + 49 senses, GRU memory of 192 → 12 | 1.0 MB |
 | [`trained/vision/detector.pt`](../trained/vision/detector.pt) | Object detector | Part 6 | 224 × 160 picture → 9 convolution layers → boxes, 441,000 numbers | 1.8 MB |
+| [`trained/arm/act.pt`](../trained/arm/act.pt) | Picks up by sight (ACT) | Part 8 | Two 96 × 96 pictures + 9 senses → transformer → 20 × 6, 2.2 million numbers | 8.9 MB |
 | [`trained/arm/laden.zip`](../trained/arm/laden.zip) | Legs under an arm | Part 8 | 105 → 256 → 128 → 12 | 1.6 MB |
 | [`trained/skills/sensors.pt`](../trained/skills/sensors.pt) | Walker with real senses only | Part 7 | 45 senses + 24 × 16 depth picture, GRU memory of 224 → 12 | 1.4 MB |
 | [`trained/robust/policy.zip`](../trained/robust/policy.zip) | Walker, practised with varied physics | Part 7 | 97 → 256 → 128 → 12 | 1.6 MB |

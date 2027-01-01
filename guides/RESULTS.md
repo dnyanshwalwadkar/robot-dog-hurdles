@@ -70,6 +70,9 @@ Unless it says otherwise, the baseline is the brain the skill grew from, or a si
 | ✗ Predict where people will walk: bumps in 12 minutes | 8 | 0 | only looking at where they are now. Prediction is switched off |
 | Pick up a cube and drop it in a box | 50 of 50 | – | – |
 | Open a door with a handle and walk through | 50 of 50 | – | – |
+| Pick up a cube by sight, learned from demonstrations | 96 of 100 | 3 of 50 | the same network with its cameras covered |
+| Walk, pick up and put in the box, told the place within 6 cm | 40 of 40 | 23 of 40 | the scripted arm |
+| Pick up a cube that is moved while the arm reaches | 44 of 100 | – | – |
 
 ## A classic controller against the learned brain
 

@@ -28,10 +28,12 @@ Nothing to install. Real physics and every trained brain, on a computer or a pho
 | **Find a named object** in a new house, asked in plain English | 40 of 40 houses | [6. Finding things](guides/6_FINDING_THINGS.md) |
 | **Walk with only real senses:** gyro, joints, tiny camera | 85 to 99% on most courses. The first brain: 0% | [7. How real is it?](guides/7_REALITY.md) |
 | **Use an arm** to pick things up and open doors | 50 of 50, and 50 of 50 | [8. Arm](guides/8_ARM.md) |
+| **Learn to pick up by sight** (ACT, from demonstrations) | 96 of 100 cubes. Whole job with a 6 cm map error: 40 of 40, the script 23 | [8. Arm](guides/8_ARM.md#learning-to-pick-things-up-by-sight) |
 | **One brain for eleven skills** | 99 to 103% of the specialists' scores | [9. Movement](guides/9_MOVEMENT.md) |
 | **Move like a real dog**, and a **humanoid** that walks and dances | Never fell in 8 s, and 86 to 96% for 20 s | [9. Movement](guides/9_MOVEMENT.md) |
 | **Two robots** share one map. **Follow** a person | 9 of 12 houses, faster than one robot. Still with them after a minute: 10 of 16 | [10. People and teams](guides/10_PEOPLE_AND_TEAMS.md) |
 | **Run on ROS 2** with Nav2, SLAM Toolbox and RViz | 11 of 12 new mazes mapped and solved | [ROS 2](guides/ROS2.md) |
+| **The walking brain in C++**, as a ROS 2 node | Same answers as Python, about 0.1 ms a decision | [ROS 2](guides/ROS2.md#the-brain-in-c) |
 <!-- more results -->
 
 | [![Crossing hurdles, blocks and stairs](media/preview.gif)](media/training.mp4) | [![Picking up a cube and opening a door](media/arm/arm.gif)](media/arm/arm.mp4) |

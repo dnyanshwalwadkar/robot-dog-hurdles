@@ -1,0 +1,104 @@
+{
+ "script, told the place within 0 cm": {
+  "lifted": 100,
+  "of": 100,
+  "seconds": 3.2,
+  "fell": 0
+ },
+ "script, told the place within 1 cm": {
+  "lifted": 97,
+  "of": 100,
+  "seconds": 3.2,
+  "fell": 0
+ },
+ "script, told the place within 2 cm": {
+  "lifted": 80,
+  "of": 100,
+  "seconds": 3.3,
+  "fell": 1
+ },
+ "script, told the place within 3 cm": {
+  "lifted": 54,
+  "of": 100,
+  "seconds": 3.3,
+  "fell": 1
+ },
+ "script, told the place within 6 cm": {
+  "lifted": 18,
+  "of": 100,
+  "seconds": 3.3,
+  "fell": 1
+ },
+ "whole job within 1 cm, script": {
+  "in_the_box": 40,
+  "first_try": 36,
+  "of": 40,
+  "fell": 0
+ },
+ "whole job within 1 cm, network": {
+  "in_the_box": 39,
+  "first_try": 37,
+  "of": 40,
+  "fell": 0
+ },
+ "whole job within 3 cm, script": {
+  "in_the_box": 39,
+  "first_try": 10,
+  "of": 40,
+  "fell": 0
+ },
+ "whole job within 3 cm, network": {
+  "in_the_box": 40,
+  "first_try": 37,
+  "of": 40,
+  "fell": 0
+ },
+ "whole job within 6 cm, script": {
+  "in_the_box": 23,
+  "first_try": 4,
+  "of": 40,
+  "fell": 0
+ },
+ "whole job within 6 cm, network": {
+  "in_the_box": 40,
+  "first_try": 28,
+  "of": 40,
+  "fell": 0
+ },
+ "network": {
+  "lifted": 96,
+  "of": 100,
+  "seconds": 3.2,
+  "fell": 0
+ },
+ "network, cube snatched away once": {
+  "lifted": 44,
+  "of": 100,
+  "seconds": 7.0,
+  "fell": 0
+ },
+ "network, orange cube (never seen)": {
+  "lifted": 94,
+  "of": 100,
+  "seconds": 3.2,
+  "fell": 0
+ },
+ "network, half the light (never seen)": {
+  "lifted": 93,
+  "of": 100,
+  "seconds": 3.3,
+  "fell": 0
+ },
+ "network, brown floor (never seen)": {
+  "lifted": 90,
+  "of": 100,
+  "seconds": 3.2,
+  "fell": 0
+ },
+ "network, cameras covered": {
+  "lifted": 3,
+  "of": 50,
+  "seconds": 3.6,
+  "fell": 0
+ }
+}

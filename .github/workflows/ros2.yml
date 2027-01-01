@@ -1,6 +1,11 @@
 name: ros2
 on:
-  push: { paths: ["ros2/**", "robodog/core/**", "robodog/navigation/mazes.py", ".github/workflows/ros2.yml"] }
+  push:
+    paths:
+      - "ros2/**"
+      - "robodog/core/**"
+      - "robodog/navigation/mazes.py"
+      - ".github/workflows/ros2.yml"
   workflow_dispatch:
 jobs:
   explore:
@@ -10,15 +15,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Nav2 and SLAM Toolbox
-        run: apt-get update && apt-get install -y --no-install-recommends ros-jazzy-navigation2 ros-jazzy-nav2-bringup ros-jazzy-slam-toolbox ros-jazzy-robot-state-publisher python3-pip python3-scipy
+        run: >
+          apt-get update && apt-get install -y --no-install-recommends
+          ros-jazzy-navigation2 ros-jazzy-nav2-bringup ros-jazzy-slam-toolbox
+          ros-jazzy-robot-state-publisher ros-jazzy-ament-cmake-gtest
+          libeigen3-dev python3-pip python3-scipy
       - run: pip3 install --break-system-packages mujoco==4.2.0
       - name: Build
         shell: bash
-        run: source /opt/ros/jazzy/setup.bash && mkdir -p /ws/src && cp -r ros2/robodog_ros /ws/src/ && cd /ws && colcon build
-      - name: Explore a maze and reach the target
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          mkdir -p /ws/src && cp -r ros2/robodog_ros ros2/robodog_brain /ws/src/
+          cd /ws && colcon build
+      - name: The C++ brain gives the same answers as the Python one
         shell: bash
         run: |
-          source /opt/ros/jazzy/setup.bash && source /ws/install/setup.bash; export ROBODOG=$PWD
-          timeout -s INT 420 ros2 launch robodog_ros robodog.launch.py rviz:=false explore:=true maze:=4 seed:=31 > log.txt 2>&1 &
-          for i in $(seq 80); do sleep 5; grep -qE "ARRIVED|Could not reach" log.txt && break; done
-          grep -E "MAP COMPLETE|ARRIVED|TRUE POSITION|Could not reach|fell" log.txt; grep -q "ARRIVED" log.txt || { tail -60 log.txt; exit 1; }
+          source /opt/ros/jazzy/setup.bash && cd /ws
+          colcon test --packages-select robodog_brain --event-handlers console_direct+
+          colcon test-result --verbose
+      - name: Explore a maze and reach the target, walking with the C++ brain
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash && source /ws/install/setup.bash
+          export ROBODOG=$PWD
+          timeout -s INT 420 ros2 launch robodog_ros robodog.launch.py rviz:=false \
+            explore:=true maze:=4 seed:=31 brain:=cpp > log.txt 2>&1 &
+          for i in $(seq 80); do
+            sleep 5
+            grep -qE "ARRIVED|Could not reach" log.txt && break
+          done
+          grep -E "MAP COMPLETE|ARRIVED|TRUE POSITION|Could not reach|fell|fallen|decisions" log.txt
+          grep -q "ARRIVED" log.txt || { tail -60 log.txt; exit 1; }

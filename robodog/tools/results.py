@@ -305,6 +305,28 @@ def main():
                 "–",
             ),
         ]
+    if d := get("arm/learned"):
+        far, near = d["whole job within 6 cm, network"], d["whole job within 6 cm, script"]
+        rows += [
+            (
+                "Pick up a cube by sight, learned from demonstrations",
+                f"{d['network']['lifted']} of {d['network']['of']}",
+                f"{d['network, cameras covered']['lifted']} of {d['network, cameras covered']['of']}",
+                "the same network with its cameras covered",
+            ),
+            (
+                "Walk, pick up and put in the box, told the place within 6 cm",
+                f"{far['in_the_box']} of {far['of']}",
+                f"{near['in_the_box']} of {near['of']}",
+                "the scripted arm",
+            ),
+            (
+                "Pick up a cube that is moved while the arm reaches",
+                f"{d['network, cube snatched away once']['lifted']} of 100",
+                "–",
+                "–",
+            ),
+        ]
     out += [
         "## Finding, following, fetching\n",
         table(("Test", "This robot", "Baseline", "Baseline is"), rows),

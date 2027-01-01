@@ -4,7 +4,8 @@ Listens to  /cmd_vel (geometry_msgs/Twist)
 Publishes   /scan  /odom  /imu  /joint_states  /clock  and the transform odom -> base_link
             /target (where the goal of this maze is)
             /camera/image  /camera/depth  /camera/info  (with camera:=true)
-The trained steering brain does the walking. The odometry drifts, as on a real robot."""
+The trained steering brain does the walking. With brain:=cpp it runs in its own C++ node
+(robodog_brain): this node then publishes /body_state and obeys /joint_targets. The odometry drifts, as on a real robot."""
 
 import os
 import sys
@@ -52,6 +53,11 @@ class Dog(Node):
         )
         self.tf = TransformBroadcaster(self)
         self.create_subscription(Twist, "cmd_vel", self.drive, 10)
+        self.outside = p("brain", "python") == "cpp"
+        self.targets, self.answered, self.late = None, 0, 0
+        if self.outside:
+            self.pub["state"] = pub(Odometry, "body_state", 1)
+            self.create_subscription(JointState, "joint_targets", self.obey, 1)
         if self.eyes:
             from robodog.vision.rooms import Rooms
 
@@ -84,11 +90,22 @@ class Dog(Node):
         )
         self.last_order = self.dog.t
 
+    def obey(self, m):
+        """Joint targets from the C++ brain."""
+        self.targets = np.array(m.position)
+        self.answered = round((m.header.stamp.sec + m.header.stamp.nanosec * 1e-9) / 0.02)
+
     def tick(self):
         d = self.dog
         if d.t - self.last_order > 0.6:
             d.order(0, 0, 0)  # nobody is steering: stand still
-        d.step()
+        if self.outside:
+            if self.targets is None:  # the brain hasn't answered yet: wait for it
+                return self.body(Time(seconds=d.t).to_msg(), d.odometry())
+            self.late += self.answered != self.k
+            d.step(self.targets)
+        else:
+            d.step()
         self.k += 1
         now = Time(seconds=d.t).to_msg()
         self.pub["clock"].publish(Clock(clock=now))
@@ -107,10 +124,11 @@ class Dog(Node):
                 f"TRUE POSITION: standing {off * 100:.0f} cm from the target after {d.t:.0f} s. The odometry alone is {100 * np.hypot(*(self.odom[:2] - d.pose[:2])):.0f} cm off"
             )
         if self.k % 1000 == 0:
-            self.get_logger().info(f"{d.t:.0f} s, at {d.pose[0]:.1f}, {d.pose[1]:.1f}")
+            late = f", {self.late} late answers from the brain" if self.outside else ""
+            self.get_logger().info(f"{d.t:.0f} s, at {d.pose[0]:.1f}, {d.pose[1]:.1f}{late}")
         if d.fallen:
             self.get_logger().error("The dog fell over", once=True)
-        if self.k % 2 == 0:
+        if self.k % 2 == 0 or self.outside:
             self.body(now, v)
         if self.k % 5 == 0:
             r = d.laser(RAYS, FAR)
@@ -171,6 +189,13 @@ class Dog(Node):
         g = R.T @ [0, 0, 9.81]
         i.linear_acceleration.x, i.linear_acceleration.y, i.linear_acceleration.z = map(float, g)
         self.pub["imu"].publish(i)
+        if self.outside:  # exact speed and height: a real robot has to estimate these
+            b = Odometry()
+            b.header.stamp, b.header.frame_id, b.child_frame_id = now, "map", "base_link"
+            b.pose.pose.position.z = float(q[2])
+            u = b.twist.twist.linear
+            u.x, u.y, u.z = map(float, R.T @ d.d.qvel[:3])
+            self.pub["state"].publish(b)
 
     def look(self, now):
         from robodog.vision.rooms import F, H, W

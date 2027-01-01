@@ -30,7 +30,7 @@ STOW = np.array([0, -1.9, 2.6, -0.3, 0.0])
 GREY, DARK, ORANGE = (0.80, 0.82, 0.85, 1), (0.16, 0.18, 0.21, 1), (0.95, 0.45, 0.16, 1)
 
 
-def world(door=False, visual=False):
+def world(door=False, visual=False, extra=None):
     def edit(s):
         b = s.body("base")
         hinge, slide = mujoco.mjtJoint.mjJNT_HINGE, mujoco.mjtJoint.mjJNT_SLIDE
@@ -254,13 +254,13 @@ def world(door=False, visual=False):
             e.data[:5] = 0
             e.solref = [0.01, 1]
 
-    return build_model(visual=visual, edit=edit)
+    return build_model(visual=visual, edit=lambda s: (edit(s), extra and extra(s)))
 
 
 class ArmDog(SingleDog):
-    def __init__(self, seed=0, door=False, visual=False):
+    def __init__(self, seed=0, door=False, visual=False, extra=None):
         super().__init__(
-            model=world(door, visual),
+            model=world(door, visual, extra),
             seed=seed,
             brain=Brain(LEGS) if os.path.exists(LEGS) else None,
         )
@@ -354,10 +354,11 @@ class ArmDog(SingleDog):
         return n < tol[0] and abs(e) < tol[1]
 
 
-def fetch(seed, watch=None, visual=False, limit=60):
-    """Cube on the floor somewhere, box somewhere else."""
+def fetch(seed, watch=None, visual=False, limit=60, error=0.006, hand=None, extra=None):
+    """Cube on the floor somewhere, box somewhere else. error: how wrongly the robot knows where the
+    cube is, in metres. hand: something else that does the picking up, such as a trained network."""
     r = np.random.default_rng(seed)
-    g = ArmDog(seed, visual=visual)
+    g = ArmDog(seed, visual=visual, extra=extra)
     m, d = g.m, g.d
     a, b = r.uniform(-2.5, 2.5), r.uniform(1.2, 2.2)
     cube = b * np.array([np.cos(a), np.sin(a)])
@@ -372,7 +373,7 @@ def fetch(seed, watch=None, visual=False, limit=60):
             break
     d.mocap_pos[0] = *box, 0
     mujoco.mj_forward(m, d)
-    stage, since, blur = 0, 0, r.normal(0, 0.006, 3) * (1, 1, 0.5)
+    stage, since, blur = 0, 0, r.normal(0, error, 3) * (1, 1, 0.5)
     tries = 1
     lifted = False
     for k in range(int(limit * 50)):
@@ -390,6 +391,20 @@ def fetch(seed, watch=None, visual=False, limit=60):
             stand = see[:2] - 0.50 * u / np.hypot(*u)
             if g.face(*stand, h):
                 stage, since = go(1)
+        elif stage == 1 and hand:
+            g.said = "Picking it up by sight"
+            g.order(0, 0, 0)
+            if since == 1:
+                move, held = hand(g), 0
+            move()
+            held = held + 1 if c[2] > 0.2 else 0
+            if held > 25:
+                stage, since = go(5)
+                lifted = True
+            elif since > 500:
+                stage, since = go(0)
+                tries += 1
+                blur = r.normal(0, error, 3) * (1, 1, 0.5)
         elif stage == 1:
             g.said = "Reaching down"
             g.order(0, 0, 0)
@@ -422,7 +437,7 @@ def fetch(seed, watch=None, visual=False, limit=60):
                 else:
                     stage, since = go(0)
                     tries += 1
-                    blur = r.normal(0, 0.006, 3) * (1, 1, 0.5)  # it slipped: look again, try again
+                    blur = r.normal(0, error, 3) * (1, 1, 0.5)  # it slipped: look again, try again
         elif stage == 5:
             g.said = "Carrying it to the box"
             f = np.array([np.cos(p[2]), np.sin(p[2])])

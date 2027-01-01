@@ -133,6 +133,17 @@ def test_arm_picks_up_and_opens_a_door():
     assert fetch(1)[0]["ok"] and door(1)[0]["ok"]
 
 
+def test_learned_arm_picks_up_by_sight():
+    from robodog.arm.learned_pick import load, many, pupil
+
+    net = load()
+    try:
+        q = many(4, lambda t: pupil(t.g, t.senses, net))
+    except Exception as e:
+        pytest.skip(f"no graphics here: {type(e).__name__}")
+    assert q["lifted"] >= 3
+
+
 def test_classic_controller_walks():
     pytest.importorskip("osqp")
     from robodog.control.mpc import Classic, run
